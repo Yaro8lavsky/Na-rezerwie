@@ -1,0 +1,671 @@
+{
+  "schemaVersion": 1,
+  "design": "NR-MASTER-001",
+  "status": "design-only, links are conditional possibilities not automatic transitions",
+  "semantics": "All arcs can end or expire without traversing every link. A gate is evaluated on actual state, never granted by an arc link. Endings need validated economic/legal conditions. No production rules yet.",
+  "arcs": [
+    {
+      "id": "ARC_001",
+      "title": "Stacja na kredyt",
+      "trigger": "start",
+      "choices": [
+        "ceny",
+        "zamówienie",
+        "negocjacja",
+        "rezerwa"
+      ],
+      "links": [
+        "G0",
+        "ARC_002",
+        "ARC_003",
+        "ARC_004",
+        "ARC_013"
+      ]
+    },
+    {
+      "id": "ARC_002",
+      "title": "Dwanaście ciężarówek",
+      "trigger": "kontakt i zdolność dostaw",
+      "choices": [
+        "test 200 l",
+        "test 400 l",
+        "odmowa"
+      ],
+      "links": [
+        "ARC_010",
+        "ARC_021",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_003",
+      "title": "Dystrybutor po przejściach",
+      "trigger": "oferta i potrzeba przepustowości",
+      "choices": [
+        "oględziny",
+        "kup",
+        "nowy",
+        "odrocz"
+      ],
+      "links": [
+        "ARC_008",
+        "ARC_015",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_004",
+      "title": "Kawa na trasie",
+      "trigger": "miejsce w sklepie i popyt",
+      "choices": [
+        "ekspres",
+        "hot dogi",
+        "wynajem",
+        "odmowa"
+      ],
+      "links": [
+        "ARC_007",
+        "ARC_018",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_005",
+      "title": "Telefon po zamknięciu",
+      "trigger": "unikalna fikcyjna okazja",
+      "choices": [
+        "odmów",
+        "zgłoś",
+        "przyjmij abstrakcyjne ryzyko"
+      ],
+      "links": [
+        "ARC_012",
+        "ARC_025",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_006",
+      "title": "Zniknęło 180 zł",
+      "trigger": "rozbieżność kasowa",
+      "choices": [
+        "audyt",
+        "zgłoszenie",
+        "szkolenie",
+        "odpis"
+      ],
+      "links": [
+        "ARC_014",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_007",
+      "title": "Rekordowy weekend",
+      "trigger": "lokalny ruch lub festyn",
+      "choices": [
+        "zapas",
+        "obsada",
+        "promocja",
+        "bez zmian"
+      ],
+      "links": [
+        "ARC_004",
+        "ARC_018",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_008",
+      "title": "Szkoda na wysepce",
+      "trigger": "rzeczywista kolizja",
+      "choices": [
+        "zabezpiecz",
+        "serwis",
+        "ubezpieczenie"
+      ],
+      "links": [
+        "ARC_003",
+        "ARC_022",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_009",
+      "title": "Obwodnica",
+      "trigger": "jawny kalendarz planów drogowych",
+      "choices": [
+        "sprawdź informacje",
+        "przygotuj zapasy",
+        "zbadaj lokalizację",
+        "odczekaj"
+      ],
+      "links": [
+        "ARC_011",
+        "G2"
+      ]
+    },
+    {
+      "id": "ARC_010",
+      "title": "Baryłka ma telefon",
+      "trigger": "wolumen i oferta transportu",
+      "choices": [
+        "oględziny",
+        "kontroferta",
+        "najem",
+        "odmowa"
+      ],
+      "links": [
+        "ARC_016",
+        "G3"
+      ]
+    },
+    {
+      "id": "ARC_011",
+      "title": "Drugi szyld",
+      "trigger": "gotowość i dostępny obiekt",
+      "choices": [
+        "kup",
+        "dzierżawa",
+        "partnerstwo",
+        "rozbudowa własnej"
+      ],
+      "links": [
+        "G2",
+        "ARC_010"
+      ]
+    },
+    {
+      "id": "ARC_012",
+      "title": "Fortuna wie za dużo",
+      "trigger": "publiczna informacja lub walka o klienta",
+      "choices": [
+        "sprostowanie",
+        "jakość",
+        "cena"
+      ],
+      "links": [
+        "ARC_013",
+        "G2"
+      ]
+    },
+    {
+      "id": "ARC_013",
+      "title": "Ceny na pylonach",
+      "trigger": "autonomiczna polityka rywala",
+      "choices": [
+        "marża",
+        "lojalność",
+        "sklep",
+        "bez reakcji"
+      ],
+      "links": [
+        "G1",
+        "G4"
+      ]
+    },
+    {
+      "id": "ARC_014",
+      "title": "Niedoróbka dorasta",
+      "trigger": "historia pracy i kompetencje",
+      "choices": [
+        "szkolenie",
+        "podwyżka",
+        "awans",
+        "zastępstwo"
+      ],
+      "links": [
+        "G2",
+        "G4"
+      ]
+    },
+    {
+      "id": "ARC_015",
+      "title": "Inspektor wraca",
+      "trigger": "termin lub stan urządzenia",
+      "choices": [
+        "badanie",
+        "naprawa",
+        "wyłączenie"
+      ],
+      "links": [
+        "ARC_003",
+        "G1"
+      ]
+    },
+    {
+      "id": "ARC_016",
+      "title": "Jelcz na rezerwie",
+      "trigger": "posiadanie i użytkowanie cysterny",
+      "choices": [
+        "serwis",
+        "najem zastępczy",
+        "plan dostaw"
+      ],
+      "links": [
+        "ARC_019",
+        "G3"
+      ]
+    },
+    {
+      "id": "ARC_017",
+      "title": "Kredyt z charakterem",
+      "trigger": "inwestycja lub kryzys",
+      "choices": [
+        "kredyt",
+        "leasing",
+        "raty",
+        "mniejszy projekt"
+      ],
+      "links": [
+        "ARC_022",
+        "G2"
+      ]
+    },
+    {
+      "id": "ARC_018",
+      "title": "Sklep czy przyczółek",
+      "trigger": "popyt i kapitał",
+      "choices": [
+        "LPG",
+        "myjnia",
+        "parking",
+        "sklep",
+        "nie inwestuj"
+      ],
+      "links": [
+        "G2",
+        "G4"
+      ]
+    },
+    {
+      "id": "ARC_019",
+      "title": "Przetarg na dostawy",
+      "trigger": "zdolność i reputacja",
+      "choices": [
+        "oferta cenowa i wolumen",
+        "odmowa"
+      ],
+      "links": [
+        "ARC_021",
+        "ARC_010",
+        "G3"
+      ]
+    },
+    {
+      "id": "ARC_020",
+      "title": "Wielki kapitał",
+      "trigger": "dojrzałe przedsiębiorstwo",
+      "choices": [
+        "sprzedaż",
+        "inwestor",
+        "niezależność"
+      ],
+      "links": [
+        "G5",
+        "END_VOLUNTARY_EXIT",
+        "END_HOSTILE_TAKEOVER"
+      ]
+    },
+    {
+      "id": "ARC_021",
+      "title": "Czek bez pokrycia",
+      "trigger": "przeterminowana faktura",
+      "choices": [
+        "ugoda",
+        "windykacja cywilna",
+        "dyskonto"
+      ],
+      "links": [
+        "ARC_022",
+        "G2"
+      ]
+    },
+    {
+      "id": "ARC_022",
+      "title": "Nocny telefon z banku",
+      "trigger": "deficyt lub wymagalna zaległość",
+      "choices": [
+        "plan naprawczy",
+        "raty",
+        "sprzedaż",
+        "inwestor"
+      ],
+      "links": [
+        "ARC_017",
+        "ARC_023",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "END_FINANCIAL_BANKRUPTCY"
+      ]
+    },
+    {
+      "id": "ARC_023",
+      "title": "Druga szansa Ryśka",
+      "trigger": "kryzys, własność i zgoda Ryśka",
+      "choices": [
+        "wkład po sprzedaży",
+        "pożyczka wspólnika",
+        "odmowa"
+      ],
+      "links": [
+        "ARC_022",
+        "EE_003"
+      ]
+    },
+    {
+      "id": "ARC_024",
+      "title": "Tajemnicza koperta",
+      "trigger": "dobrowolne odwiedzenie archiwum",
+      "choices": [
+        "sprawdź jawne dokumenty",
+        "odłóż"
+      ],
+      "links": [
+        "ARC_009"
+      ]
+    },
+    {
+      "id": "ARC_025",
+      "title": "Wizyta Pouczalskiego",
+      "trigger": "fakty sprawy, także jako świadek",
+      "choices": [
+        "współpraca",
+        "pomoc prawna"
+      ],
+      "links": [
+        "ARC_012",
+        "END_LEGAL_CONVICTION"
+      ]
+    },
+    {
+      "id": "ARC_026",
+      "title": "Fortuna też ma kłopoty",
+      "trigger": "rzeczywisty deficyt rywala",
+      "choices": [
+        "kup aktywa",
+        "konkuruj",
+        "odczekaj"
+      ],
+      "links": [
+        "G4",
+        "ARC_020"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "minDay": 3,
+      "alternatives": [
+        "pierwsza rozliczona sprzedaż i decyzja"
+      ],
+      "next": "G1"
+    },
+    {
+      "id": "G1",
+      "minDay": 30,
+      "alternatives": [
+        "rentowna sprzedaż paliwa",
+        "równoważny wynik handlu i usług po kalibracji"
+      ],
+      "next": "G2"
+    },
+    {
+      "id": "G2",
+      "minDay": 31,
+      "alternatives": [
+        "druga stacja",
+        "modernizacja własnej",
+        "trwała umowa"
+      ],
+      "next": "G3"
+    },
+    {
+      "id": "G3",
+      "minDay": 61,
+      "alternatives": [
+        "własna cysterna",
+        "najem",
+        "kontrakt zewnętrzny"
+      ],
+      "next": "G4"
+    },
+    {
+      "id": "G4",
+      "minDay": 91,
+      "alternatives": [
+        "sieć",
+        "handel",
+        "transport",
+        "model mieszany"
+      ],
+      "next": "G5"
+    },
+    {
+      "id": "G5",
+      "minDay": 181,
+      "alternatives": [
+        "niezależność",
+        "sprzedaż",
+        "rozwój",
+        "partnerstwo"
+      ],
+      "next": null
+    }
+  ],
+  "sideMissions": [
+    {
+      "id": "SIDE_001",
+      "title": "Rozbita szyba",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_002",
+      "title": "Zagubiona teczka",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_003",
+      "title": "Pierwszy telefon komórkowy",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_004",
+      "title": "Faks u Paragrafa",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_005",
+      "title": "Sponsor festynu",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_006",
+      "title": "Kawa dla kierowców",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_007",
+      "title": "Polonez dostawczy",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_008",
+      "title": "Stara kasa",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_009",
+      "title": "Gazeta za szybą",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_010",
+      "title": "Szkolenie Młodego",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_011",
+      "title": "Pożyczony klucz",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_012",
+      "title": "Sobotni targ",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_013",
+      "title": "Awaria telefonu",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_014",
+      "title": "Tajemnicza kaseta",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_015",
+      "title": "Zimowy poranek",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_016",
+      "title": "Klient płaci później",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_017",
+      "title": "Ogłoszenie z likwidacji",
+      "requiredForGate": false,
+      "optional": true
+    },
+    {
+      "id": "SIDE_018",
+      "title": "Kronika ORBITY",
+      "requiredForGate": false,
+      "optional": true
+    }
+  ],
+  "easterEggs": [
+    {
+      "id": "EE_001",
+      "title": "Dzieci po dzieciach",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_002",
+      "title": "Złoty paragon",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_003",
+      "title": "Mercedes wraca",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_004",
+      "title": "Młody na swoim",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_005",
+      "title": "Gmina X",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_006",
+      "title": "Kaseta z 1998",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_007",
+      "title": "Fortuna kołem się toczy",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_008",
+      "title": "Jelonek",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_009",
+      "title": "Ostatni grosik",
+      "optional": true,
+      "requiredForGate": false
+    },
+    {
+      "id": "EE_010",
+      "title": "Rysiek w telewizji",
+      "optional": true,
+      "requiredForGate": false
+    }
+  ],
+  "endings": [
+    {
+      "id": "END_REGIONAL_EMPIRE",
+      "terminal": false
+    },
+    {
+      "id": "END_STABLE_INDEPENDENT",
+      "terminal": false
+    },
+    {
+      "id": "END_LOGISTICS_LEADER",
+      "terminal": false
+    },
+    {
+      "id": "END_RETAIL_SPECIALIST",
+      "terminal": false
+    },
+    {
+      "id": "END_REBUILT_FROM_ZERO",
+      "terminal": false
+    },
+    {
+      "id": "END_VOLUNTARY_EXIT",
+      "terminal": true
+    },
+    {
+      "id": "END_HOSTILE_TAKEOVER",
+      "terminal": true,
+      "note": "Terminal only if actual loss of control; otherwise management continuation."
+    },
+    {
+      "id": "END_FINANCIAL_BANKRUPTCY",
+      "terminal": true
+    },
+    {
+      "id": "END_LEGAL_CONVICTION",
+      "terminal": true
+    }
+  ]
+}
