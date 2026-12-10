@@ -13,4 +13,4 @@ npm run build:check
 npm test
 ```
 
-Wersja ekonomii 0.3.5; interfejs NR-011A-UX. Historyczne wyniki audytu porównuj z bazowym `index.html` z commitu 19d333b542fb792344231e0c0daed135d1049e29, podając ścieżkę do niego runnerom. Testy interfejsu używają stub DOM; ręczny test przeglądarkowy nadal wymagany.
+Wersja ekonomii 0.3.6; interfejs NR-011A-02. Historyczne wyniki audytu porównuj z bazowym `index.html` z commitu 19d333b542fb792344231e0c0daed135d1049e29, podając ścieżkę do niego runnerom. Testy interfejsu używają stub DOM; ręczny test przeglądarkowy nadal wymagany.

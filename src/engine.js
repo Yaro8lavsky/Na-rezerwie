@@ -60,7 +60,10 @@ const events_core_json_1 = __importDefault(require("../config/events_core.json")
 const opportunities_1 = require("./opportunities");
 const tech = __importStar(require("./technical"));
 const net = __importStar(require("./competition"));
-exports.VERSION = '0.3.5';
+const director=require('./director');
+exports.currentStory=s=>director.pending(s);
+exports.storyStatus=s=>director.status(s);
+exports.VERSION = '0.3.6';
 exports.PRODUCTS = ['PRODUCT_001', 'PRODUCT_002', 'PRODUCT_003'];
 const P = exports.PRODUCTS;
 const config = economy_1998_json_1.default;
@@ -152,6 +155,7 @@ function spend(s, type, amount) { need(s.cash >= amount, 'Brak gotówki'); book(
 function expense(s, amount) { spend(s, 'expense', amount); s.expensesToday += amount; }
 function mandatory(s, type, amount) { const paid = Math.min(s.cash, amount); book(s, type, amount, -paid); s.payableDue += amount - paid; }
 function fact(s, type, eventId, option, effects = []) { s.facts.push({ id: s.facts.length + 1, day: s.day, type, ...(eventId !== undefined ? { eventId } : {}), ...(option !== undefined ? { option } : {}), actualEffects: structuredClone(effects), actorIds: [], witnessIds: [], visibility: 'public' }); }
+function storyFact(s,type,detail){fact(s,type);const f=s.facts.at(-1);f.story=detail;f.actorIds=['NPC_017'];f.witnessIds=['NPC_002'];f.visibility='private';}
 function capacity(s, p) { return (tech.tank(s.technical, p)?.capacity ?? pc(p).capacity) + (p === P[2] && s.opportunities.upgrades.some(u => u.kind === 'SHELVES' && u.installed) ? 200 : 0); }
 function stationThroughput(s) { validate(s); return { fuel: throughput(s), shop: throughput(s, true) }; }
 function freeCapacity(s, p) { return capacity(s, p) - s.stock[p].quantity - sum(s.pendingOrders.filter(x => x.productId === p).map(x => x.quantity)); }
@@ -269,7 +273,7 @@ else {
         fact(s, 'scheduled_cancelled', q.id);
     }
     if (!c) {
-        const pool = cards.filter(x => x.delivery === 'weighted' && eligible(s, x) && s.day >= (s.cooldowns[x.id] ?? -1000) + x.cooldown);
+        const pool = cards.filter(x => x.delivery === 'weighted' && x.id!=='EVT_061' && eligible(s, x) && s.day >= (s.cooldowns[x.id] ?? -1000) + x.cooldown);
         let r = draw(s, 'event', 12 + sum(pool.map(x => x.weight)));
         if (r >= 12) {
             r -= 12;
@@ -381,9 +385,9 @@ function open(s) { tech.openTechnical(s.technical, s.day, s.seed, e => technical
     m.unitCost = ratio(pc(p).initial_cost, clamp(10000 + common + draw(s, 'market', 301) - 150, 9000, 11000), 10000);
     m.adjust = 0;
     price(s, p);
-} s.network.rival = net.rivalDay(s.seed, s.day, fuelValues(s, 'unitCost'), s.day === 1 ? null : s.network.rival, fuelValues(s, 'margin')); openOpportunities(s); runAuto(s); openBranch(s); select(s); }
-function liquidation(s) { return branchValue(s) + s.cash + ratio(sum(P.map(p => s.stock[p].totalCost)) + sum(s.pendingOrders.map(o => o.paidCost)), 8500, 10000) + round(BigInt(s.assets.equipmentValue) * 6500n * BigInt(s.condition), 1000000n) - s.debt - s.payableDue; }
-function createGame(seed = 1) { integer(seed, 0, 0xffffffff); const i = config.initial; const s = { network: { rival: net.rivalDay(seed, 1, { PRODUCT_001: pc(P[0]).initial_cost, PRODUCT_002: pc(P[1]).initial_cost }, null, { PRODUCT_001: 20, PRODUCT_002: 20 }), branch: null }, technical: tech.initTechnical(i.condition), opportunities: { offers: [], upgrades: [] }, schemaVersion: 1, rulesVersion: exports.VERSION, contentVersion: '0.2', campaignId: 'ERA_01', seed, rng: { market: (seed ^ 0x9E3779B9) >>> 0, demand: (seed ^ 0x85EBCA6B) >>> 0, event: (seed ^ 0xC2B2AE35) >>> 0 }, day: 1, phase: 'DECISION', cash: i.cash, debt: i.debt, creditLimit: i.credit_limit, payableDue: 0, condition: i.condition, reputation: i.reputation, morale: i.morale, staff: i.staff, relations: { ...i.relations }, stationId: 'STATION_001', stock: map(p => ({ quantity: pc(p).initial_quantity, totalCost: mul(pc(p).initial_quantity, pc(p).initial_cost) })), market: map(p => ({ unitCost: pc(p).initial_cost, price: pc(p).retail_reference, margin: pc(p).margin_choices[1], adjust: 0 })), pendingOrders: [], assets: { equipmentValue: i.owned_equipment_value, coffee: false, coffeeDue: null }, repairQueue: [], modifiers: [], eventQueue: [], pendingEvent: null, cooldowns: {}, facts: [], ledger: [], dailyReports: [], actionSeq: 0, fuel_blocked: false, maintenanceDay: 0, expensesToday: 0 }; open(s); validate(s); return s; }
+} s.network.rival = net.rivalDay(s.seed, s.day, fuelValues(s, 'unitCost'), s.day === 1 ? null : s.network.rival, fuelValues(s, 'margin')); director.morning(s,(t,a,d)=>book(s,t,a,d),(t,d)=>storyFact(s,t,d)); openOpportunities(s); runAuto(s); openBranch(s); select(s); }
+function liquidation(s) { return branchValue(s) + s.cash + director.outstanding(s) + ratio(sum(P.map(p => s.stock[p].totalCost)) + sum(s.pendingOrders.map(o => o.paidCost)), 8500, 10000) + round(BigInt(s.assets.equipmentValue) * 6500n * BigInt(s.condition), 1000000n) - s.debt - s.payableDue; }
+function createGame(seed = 1) { integer(seed, 0, 0xffffffff); const i = config.initial; const s = { director:director.init(1,'DECISION'), network: { rival: net.rivalDay(seed, 1, { PRODUCT_001: pc(P[0]).initial_cost, PRODUCT_002: pc(P[1]).initial_cost }, null, { PRODUCT_001: 20, PRODUCT_002: 20 }), branch: null }, technical: tech.initTechnical(i.condition), opportunities: { offers: [], upgrades: [] }, schemaVersion: 1, rulesVersion: exports.VERSION, contentVersion: '0.2', campaignId: 'ERA_01', seed, rng: { market: (seed ^ 0x9E3779B9) >>> 0, demand: (seed ^ 0x85EBCA6B) >>> 0, event: (seed ^ 0xC2B2AE35) >>> 0 }, day: 1, phase: 'DECISION', cash: i.cash, debt: i.debt, creditLimit: i.credit_limit, payableDue: 0, condition: i.condition, reputation: i.reputation, morale: i.morale, staff: i.staff, relations: { ...i.relations }, stationId: 'STATION_001', stock: map(p => ({ quantity: pc(p).initial_quantity, totalCost: mul(pc(p).initial_quantity, pc(p).initial_cost) })), market: map(p => ({ unitCost: pc(p).initial_cost, price: pc(p).retail_reference, margin: pc(p).margin_choices[1], adjust: 0 })), pendingOrders: [], assets: { equipmentValue: i.owned_equipment_value, coffee: false, coffeeDue: null }, repairQueue: [], modifiers: [], eventQueue: [], pendingEvent: null, cooldowns: {}, facts: [], ledger: [], dailyReports: [], actionSeq: 0, fuel_blocked: false, maintenanceDay: 0, expensesToday: 0 }; open(s); validate(s); return s; }
 function takeStock(q, sold) { integer(sold, 0, q.quantity); if (!sold)
     return 0; const cost = sold === q.quantity ? q.totalCost : ratio(q.totalCost, sold, q.quantity); q.quantity -= sold; q.totalCost -= cost; return cost; }
 function allocate(a, b, limit) { const t = a + b; if (t <= limit)
@@ -394,23 +398,24 @@ function allocate(a, b, limit) { const t = a + b; if (t <= limit)
         bb++;
 } return [aa, bb]; }
 function cashRisk(s) { const principalDue = O.principal_due_days.includes(s.day) ? Math.min(s.debt, O.principal_installment) : 0; const operatingDue = mul(s.staff, O.staff_cost_per_day) + O.fixed_per_day + branchDailyCost(s) + ratio(s.debt, O.annual_interest_bps, 365 * 10000); const nextInstallmentDay = O.principal_due_days.find(d => d >= s.day) ?? null; return { operatingDue, principalDue, totalDue: operatingDue + principalDue, nextInstallmentDay, nextInstallmentAmount: nextInstallmentDay === null ? 0 : Math.min(s.debt, O.principal_installment), cashBeforeSales: s.cash, shortfallBeforeSales: Math.max(0, operatingDue + principalDue - s.cash), creditRemaining: s.creditLimit - s.debt, reserveWarning: s.cash < config.initial.reserve_warning }; }
-function close(s) { need(!s.pendingEvent, 'Rozwiąż kartę dnia'); const d = map(p => demand(s, p, 9000 + draw(s, 'demand', 2001))); const avail = map(p => Math.min(d[p], s.stock[p].quantity)); const snapshot = techSnapshot(s); const blockedFor = (p) => fuelBlockedFor(s, p); const [a, b] = allocate(blockedFor(P[0]) ? 0 : avail[P[0]], blockedFor(P[1]) ? 0 : avail[P[1]], throughput(s)); const sold = { [P[0]]: a, [P[1]]: b, [P[2]]: Math.min(avail[P[2]], throughput(s, true)) }; const sales = map(p => { const n = sold[p]; const revenue = mul(n, s.market[p].price); const cogs = takeStock(s.stock[p], n); book(s, 'sales', revenue, revenue); book(s, 'cogs', cogs); const blocked = blockedFor(p); return { demand: d[p], sold: n, revenue, cogs, lostDemand: d[p] - n, lost: { stock: blocked ? 0 : d[p] - avail[p], blocked: blocked ? d[p] : 0, throughput: blocked ? 0 : avail[p] - n } }; }); const branch = closeBranch(s); const revenue = sum(P.map(p => sales[p].revenue)) + (branch?.revenue ?? 0), cogs = sum(P.map(p => sales[p].cogs)) + (branch?.cogs ?? 0); const payroll = mul(s.staff, O.staff_cost_per_day) + (branch?.payroll ?? 0), fixed = O.fixed_per_day + (branch?.fixed ?? 0), interest = ratio(s.debt, O.annual_interest_bps, 365 * 10000); const expenses = s.expensesToday, profit = revenue - cogs - payroll - fixed - interest - expenses, taxProxy = ratio(Math.max(0, profit), O.tax_proxy_bps, 10000); mandatory(s, 'payroll', payroll); mandatory(s, 'fixed', fixed); mandatory(s, 'interest', interest); mandatory(s, 'tax_proxy', taxProxy); const principalDue = O.principal_due_days.includes(s.day) ? Math.min(s.debt, O.principal_installment) : 0; const principalPaid = Math.min(s.cash, principalDue); if (principalDue > 0) {
+function close(s) { need(!s.pendingEvent, 'Rozwiąż kartę dnia'); need(!director.pending(s),'Rozstrzygnij historię dnia'); const d = map(p => demand(s, p, 9000 + draw(s, 'demand', 2001))); const snapshot = techSnapshot(s); const blockedFor = (p) => fuelBlockedFor(s, p); const contract=director.allocate(s,throughput(s),blockedFor(P[1]),takeStock,(t,a,d)=>book(s,t,a,d),(t,d)=>storyFact(s,t,d)); const avail = map(p => Math.min(d[p], s.stock[p].quantity)); const [a, b] = allocate(blockedFor(P[0]) ? 0 : avail[P[0]], blockedFor(P[1]) ? 0 : avail[P[1]], throughput(s)-(contract?.sold??0)); const sold = { [P[0]]: a, [P[1]]: b, [P[2]]: Math.min(avail[P[2]], throughput(s, true)) }; const sales = map(p => { const n = sold[p]; const revenue = mul(n, s.market[p].price); const cogs = takeStock(s.stock[p], n); book(s, 'sales', revenue, revenue); book(s, 'cogs', cogs); const blocked = blockedFor(p); return { demand: d[p], sold: n, revenue, cogs, lostDemand: d[p] - n, lost: { stock: blocked ? 0 : d[p] - avail[p], blocked: blocked ? d[p] : 0, throughput: blocked ? 0 : avail[p] - n } }; }); const branch = closeBranch(s); const revenue = sum(P.map(p => sales[p].revenue)) + (branch?.revenue ?? 0)+(contract?.revenue??0), cogs = sum(P.map(p => sales[p].cogs)) + (branch?.cogs ?? 0)+(contract?.cogs??0); const payroll = mul(s.staff, O.staff_cost_per_day) + (branch?.payroll ?? 0), fixed = O.fixed_per_day + (branch?.fixed ?? 0), interest = ratio(s.debt, O.annual_interest_bps, 365 * 10000); const expenses = s.expensesToday, profit = revenue - cogs - payroll - fixed - interest - expenses, taxProxy = ratio(Math.max(0, profit), O.tax_proxy_bps, 10000); mandatory(s, 'payroll', payroll); mandatory(s, 'fixed', fixed); mandatory(s, 'interest', interest); mandatory(s, 'tax_proxy', taxProxy); const principalDue = O.principal_due_days.includes(s.day) ? Math.min(s.debt, O.principal_installment) : 0; const principalPaid = Math.min(s.cash, principalDue); if (principalDue > 0) {
     s.debt -= principalDue;
     mandatory(s, 'principal_due', principalDue);
     fact(s, 'principal_due');
-} if (s.day % O.wear_interval_days === 0 && a + b > 0) {
+} if (s.day % O.wear_interval_days === 0 && a + b+(contract?.sold??0) > 0) {
     for (const d of s.technical.devices)
-        if (tech.operational(d, s.day) && (d.kind === 'DISPENSER' || sold[d.product] > 0))
+        if (tech.operational(d, s.day) && (d.kind === 'DISPENSER' || sold[d.product] > 0 || d.product===P[1]&&(contract?.sold??0)>0))
             d.condition = Math.max(0, d.condition - O.wear_per_day);
     syncCondition(s);
     fact(s, 'equipment_wear');
-} s.dailyReports.push({ branch, rival: structuredClone(s.network.rival), technical: snapshot, day: s.day, sales, revenue, cogs, payroll, fixed, interest, principalDue, principalPaid, expenses, profit, taxProxy, cash: s.cash, debt: s.debt, payableDue: s.payableDue, liquidation: liquidation(s) }); fact(s, 'day_closed'); s.expensesToday = 0; s.day++; if (s.payableDue > 0)
+} s.dailyReports.push({ contract,branch, rival: structuredClone(s.network.rival), technical: snapshot, day: s.day, sales, revenue, cogs, payroll, fixed, interest, principalDue, principalPaid, expenses, profit, taxProxy, cash: s.cash, debt: s.debt, payableDue: s.payableDue, liquidation: liquidation(s) }); fact(s, 'day_closed'); s.expensesToday = 0; s.day++; if (s.payableDue > 0)
     s.phase = 'INSOLVENT';
 else if (s.day > config.campaign.days)
     s.phase = 'FINISHED';
 else
     open(s); }
 function apply(old, a) { validate(old); need(old.phase === 'DECISION', 'Kampania zakończona'); const s = structuredClone(old); s.actionSeq++; switch (a.type) {
+    case 'story_choice': director.choose(s,a,(t,d)=>storyFact(s,t,d));break;
     case 'lease_station':
         leaseStation(s);
         break;
@@ -486,7 +491,7 @@ function currentEvent(s) { if (!s.pendingEvent)
     catch (e) {
         reason = e.message;
     } return { option, label: c.options[option].label, available: reason === null, reason }; }) }; }
-function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exports.VERSION && s.contentVersion === '0.2' && s.campaignId === 'ERA_01' && s.stationId === 'STATION_001', 'Wersja zapisu lub kampania'); validateOpportunities(s); validateTechnical(s); validateNetwork(s); integer(s.seed, 0, 0xffffffff); for (const k of ['market', 'demand', 'event'])
+function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exports.VERSION && s.contentVersion === '0.2' && s.campaignId === 'ERA_01' && s.stationId === 'STATION_001', 'Wersja zapisu lub kampania'); validateOpportunities(s); validateTechnical(s); validateNetwork(s); director.validate(s); integer(s.seed, 0, 0xffffffff); for (const k of ['market', 'demand', 'event'])
     integer(s.rng[k], 0, 0xffffffff); integer(s.day, 1, 31); need(['DECISION', 'FINISHED', 'INSOLVENT'].includes(s.phase), 'Faza'); integer(s.cash); integer(s.debt, 0, s.creditLimit); need(s.creditLimit === config.initial.credit_limit, 'Limit'); integer(s.payableDue); need(s.phase === 'INSOLVENT' ? s.payableDue > 0 && s.cash === 0 : s.payableDue === 0, 'Wypłacalność'); need(s.phase === 'FINISHED' ? s.day === 31 : s.phase === 'DECISION' ? s.day <= 30 : true, 'Dzień'); for (const k of ['condition', 'reputation', 'morale'])
     integer(s[k], 0, 100); integer(s.staff, 2, 6); for (const k of ['NPC_001', 'NPC_002', 'NPC_003'])
     integer(s.relations[k], -10, 10); integer(s.actionSeq); integer(s.expensesToday); integer(s.maintenanceDay, 0, s.day); need(typeof s.fuel_blocked === 'boolean', 'Blokada'); need(Array.isArray(s.pendingOrders) && Array.isArray(s.ledger) && Array.isArray(s.dailyReports) && Array.isArray(s.facts) && Array.isArray(s.repairQueue) && Array.isArray(s.modifiers) && Array.isArray(s.eventQueue), 'Kolejki'); for (const p of P) {
@@ -536,7 +541,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     validateRival(r.rival, r.day);
     if (r.branch)
         validateBranchReport(r.branch);
-    need(r.revenue === sum(P.map(p => r.sales[p].revenue)) + (r.branch?.revenue ?? 0) && r.cogs === sum(P.map(p => r.sales[p].cogs)) + (r.branch?.cogs ?? 0), 'Raport skonsolidowany');
+    need(r.revenue === sum(P.map(p => r.sales[p].revenue)) + (r.branch?.revenue ?? 0)+(r.contract?.revenue??0) && r.cogs === sum(P.map(p => r.sales[p].cogs)) + (r.branch?.cogs ?? 0)+(r.contract?.cogs??0), 'Raport skonsolidowany');
     need(r.day === i + 1 && r.profit === r.revenue - r.cogs - r.fixed - r.payroll - r.interest - r.expenses, 'Raport');
     for (const p of P) {
         const x = r.sales[p];
@@ -559,7 +564,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && s.rulesVersion==='0.3.4' && s.schemaVersion===1){s.rulesVersion=exports.VERSION;} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.director)s.director=director.init(s.day,s.phase);} validate(s); return s; }
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);

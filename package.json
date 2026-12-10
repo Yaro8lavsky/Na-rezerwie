@@ -1,6 +1,6 @@
 {
   "name": "na-rezerwie",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "private": true,
   "engines": {
     "node": ">=18"
@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "build:check": "node scripts/build.cjs --check",
-    "test": "node tests/source-regression.cjs && node tests/briefing-regression.cjs",
+    "test": "node tests/source-regression.cjs && node tests/briefing-regression.cjs && node tests/director-regression.cjs",
     "audit:baseline": "node tests/audit-baseline.cjs",
     "audit:progression": "node tests/progression-prototype.cjs"
   }

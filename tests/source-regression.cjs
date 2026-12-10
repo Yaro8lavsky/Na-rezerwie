@@ -10,6 +10,7 @@ function testSource(html,engine){
   while(a.phase==="DECISION"){
    const ev=engine.currentEvent(a);
    if(ev){const op=ev.options.find(o=>o.available);check(op,"event option");const action={type:"resolve",option:op.option};a=engine.apply(a,action);b=embedded.apply(b,action)}
+   const st=engine.currentStory?.(a);if(st){const act={type:'story_choice',instanceId:st.id,stage:st.stage,choice:st.options.at(-1).id};a=engine.apply(a,act);b=embedded.apply(b,act);}
    a=engine.apply(a,{type:"close"});b=embedded.apply(b,{type:"close"});
    check(engine.save(a)===embedded.save(b),"source/bundle drift seed "+seed+" day "+a.day);
    check(engine.save(engine.load(engine.save(a)))===engine.save(a),"save roundtrip");
