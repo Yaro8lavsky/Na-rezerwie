@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "build:check": "node scripts/build.cjs --check",
-    "test": "node tests/source-regression.cjs",
+    "test": "node tests/source-regression.cjs && node tests/briefing-regression.cjs",
     "audit:baseline": "node tests/audit-baseline.cjs",
     "audit:progression": "node tests/progression-prototype.cjs"
   }
