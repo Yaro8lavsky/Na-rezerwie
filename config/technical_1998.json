@@ -1,0 +1,14 @@
+{
+    "version": "0.1.0", "note": "Parametry rozgrywki, nie harmonogram prawny ani historyczny cennik.",
+    "devices": [
+        { "id": "DISP_001", "kind": "DISPENSER", "product": "BOTH", "year": 1986, "capacity": 950, "dueDay": 10 },
+        { "id": "DISP_002", "kind": "DISPENSER", "product": "BOTH", "year": 1990, "capacity": 950, "dueDay": 17 },
+        { "id": "TANK_001", "kind": "TANK", "product": "PRODUCT_001", "year": 1984, "capacity": 10000, "dueDay": 24 },
+        { "id": "TANK_002", "kind": "TANK", "product": "PRODUCT_002", "year": 1984, "capacity": 10000, "dueDay": 45 }
+    ],
+    "inspectionCost": { "DISPENSER": 18000, "TANK": 45000 }, "inspectionInterval": { "DISPENSER": 90, "TANK": 180 },
+    "repairCost": { "DISPENSER": 4500, "TANK": 7000 }, "repairBase": 12000, "repairTarget": 85, "repairMinPoints": 5, "repairDays": 2, "inspectionDays": 1,
+    "faultMinDay": 5, "faultThreshold": 65, "faultHardThreshold": 15, "faultChanceBase": 2, "faultChanceMax": 25, "faultDamage": 8,
+    "autoLeadDays": 2, "autoRepairBelow": 45, "defaultReserve": 500000,
+    "upgradeDispenser": { "capacity": 400, "year": 1989, "inspectionOffset": 30 }
+}

@@ -1,0 +1,126 @@
+{
+    "version": "0.2.0",
+    "source_content_version": "0.2",
+    "campaign": {
+        "era_id": "ERA_01",
+        "start_date": "1998-02-01",
+        "days": 30,
+        "station_id": "STATION_001",
+        "location_id": "LOC_013",
+        "company_id": "COMPANY_001"
+    },
+    "currency": "PLN",
+    "money_unit": "grosz",
+    "accounting_basis": "game_cash_equivalent_no_separate_VAT",
+    "initial": {
+        "cash": 1500000,
+        "debt": 3500000,
+        "credit_limit": 4500000,
+        "owned_equipment_value": 4500000,
+        "condition": 70,
+        "reputation": 50,
+        "morale": 60,
+        "staff": 4,
+        "relations": {
+            "NPC_001": 0,
+            "NPC_002": 0,
+            "NPC_003": 0
+        },
+        "reserve_warning": 500000
+    },
+    "products": [
+        {
+            "id": "PRODUCT_001",
+            "unit": "l",
+            "capacity": 10000,
+            "initial_quantity": 3000,
+            "initial_cost": 173,
+            "retail_reference": 193,
+            "base_demand": 700,
+            "margin_choices": [
+                10,
+                20,
+                30
+            ],
+            "order_step": 500
+        },
+        {
+            "id": "PRODUCT_002",
+            "unit": "l",
+            "capacity": 10000,
+            "initial_quantity": 3000,
+            "initial_cost": 143,
+            "retail_reference": 163,
+            "base_demand": 900,
+            "margin_choices": [
+                10,
+                20,
+                30
+            ],
+            "order_step": 500
+        },
+        {
+            "id": "PRODUCT_003",
+            "unit": "szt",
+            "capacity": 400,
+            "initial_quantity": 100,
+            "initial_cost": 150,
+            "retail_reference": 250,
+            "base_demand": 45,
+            "margin_choices": [
+                60,
+                100,
+                140
+            ],
+            "order_step": 10
+        }
+    ],
+    "operating": {
+        "staff_cost_per_day": 4000,
+        "fixed_per_day": 8500,
+        "annual_interest_bps": 2200,
+        "tax_proxy_bps": 1000,
+        "base_fuel_throughput": 1900,
+        "base_shop_throughput": 70,
+        "order_lead_days": 1,
+        "delivery_fee": 0,
+        "wear_per_day": 1,
+        "maintenance_cost_per_point": 12000,
+        "maintenance_days": 1,
+        "max_condition": 100,
+        "credit_draw_step": 100000,
+        "principal_due_days": [
+            15,
+            30
+        ],
+        "principal_installment": 200000,
+        "wear_interval_days": 2
+    },
+    "market": {
+        "common_daily_shock_bps": 300,
+        "local_daily_shock_bps": 150,
+        "min_index_bps": 9000,
+        "max_index_bps": 11000,
+        "elasticity_fuel_bps": 30000,
+        "elasticity_shop_bps": 15000,
+        "demand_noise_bps": 1000
+    },
+    "events": {
+        "max_primary_per_day": 1,
+        "weighted_none": 12,
+        "first_day_forced": "EVT_031",
+        "default_cooldown": 5
+    },
+    "expansion": {
+        "status": "managed_lease_NR004D",
+        "deposit": 1200000,
+        "initial_stock_min": 600000,
+        "reserve_min": 500000,
+        "rent_per_day": 10000
+    },
+    "valuation": {
+        "equipment_liquidation_bps": 6500,
+        "inventory_liquidation_bps": 8500
+    },
+    "provenance": "All numeric parameters are game assumptions except explicitly sourced retail reference ranges in SOURCES.md. Reference values are chosen within ranges, not historical averages."
+}

@@ -1,0 +1,189 @@
+[
+    {
+        "id": "T01",
+        "scenario": "Stan początkowy",
+        "expected": {
+            "cash": 1500000,
+            "debt": 3500000,
+            "stock_cost": 963000
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T02",
+        "scenario": "Zamów 1000 l PB95 po 173 gr",
+        "expected": {
+            "cash_delta": -173000,
+            "stock_delta": 0,
+            "pending_quantity": 1000,
+            "pending_cost": 173000
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T03",
+        "scenario": "Przyjmij opłaconą dostawę T02",
+        "expected": {
+            "cash_delta": 0,
+            "stock_quantity": 4000,
+            "stock_cost": 692000,
+            "pending_quantity": 0
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T04",
+        "scenario": "Sprzedaj 500 l ze stanu T03 po 193 gr",
+        "expected": {
+            "revenue": 96500,
+            "cogs": 86500,
+            "remaining_cost": 605500,
+            "remaining_quantity": 3500
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T05",
+        "scenario": "Sprzedaj całość zapasu o wartości 101 gr",
+        "expected": {
+            "remaining_cost": 0,
+            "cogs": 101
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T06",
+        "scenario": "Zamówienie przekracza wolną pojemność z rezerwacją",
+        "expected": {
+            "reject": true,
+            "state_unchanged": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T07",
+        "scenario": "Brak gotówki na A",
+        "expected": {
+            "reject": true,
+            "rng_unchanged": true,
+            "option_B_available": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T08",
+        "scenario": "EVT_001 otwarta",
+        "expected": {
+            "fuel_blocked": true,
+            "fuel_sales": 0
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T09",
+        "scenario": "EVT_002 naprawa 650 zł",
+        "expected": {
+            "cash_delta": -65000,
+            "fuel_blocked_until_next_day": true,
+            "condition_delta_on_receipt": 12
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T10",
+        "scenario": "Pożyczka 1000 zł",
+        "expected": {
+            "cash_delta": 100000,
+            "debt_delta": 100000,
+            "immediate_net_worth_delta": 0
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T11",
+        "scenario": "Odsetki od 35000 zł przy 22% rocznie",
+        "expected": {
+            "interest": 2110
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T12",
+        "scenario": "Wczytaj save w DECISION",
+        "expected": {
+            "pending_event_unchanged": true,
+            "rng_unchanged": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T13",
+        "scenario": "Zamknij dzień 30",
+        "expected": {
+            "day": 31,
+            "status": "FINISHED",
+            "history_days": 30
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T14",
+        "scenario": "Brak środków na obowiązkowy koszt 100 zł przy gotówce 30 zł",
+        "expected": {
+            "cash": 0,
+            "payableDue": 7000,
+            "status": "INSOLVENT"
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T15",
+        "scenario": "Zduplikowana inwestycja kawowa",
+        "expected": {
+            "reject": true,
+            "state_unchanged": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T16",
+        "scenario": "Wywiad pominięty kontra obejrzany",
+        "expected": {
+            "economic_state_equal": true,
+            "rng_equal": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T17",
+        "scenario": "Zamówienie po dniu 30 pozostaje opłaconym zapasem w drodze",
+        "expected": {
+            "included_in_liquidation": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T18",
+        "scenario": "Dwa identyczne replaye",
+        "expected": {
+            "serialized_economic_state_equal": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T19",
+        "scenario": "Niespójna wersja save",
+        "expected": {
+            "reject": true
+        },
+        "status": "planned_not_run"
+    },
+    {
+        "id": "T20",
+        "scenario": "Nieobsługiwana operacja zdarzenia",
+        "expected": {
+            "reject_at_content_load": true
+        },
+        "status": "planned_not_run"
+    }
+]

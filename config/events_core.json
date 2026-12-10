@@ -1,0 +1,1354 @@
+[
+  {
+    "id": "EVT_001",
+    "title": "Wczoraj działało",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "condition",
+        "operator": "lt",
+        "value": 75
+      },
+      {
+        "field": "fuel_blocked",
+        "operator": "eq",
+        "value": false
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zleć diagnostykę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 25000
+          },
+          {
+            "op": "flag",
+            "field": "fuel_blocked",
+            "value": true
+          },
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_002",
+            "delay": 2
+          },
+          {
+            "op": "delta",
+            "field": "rel.NPC_003",
+            "amount": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Wyłącz i poczekaj na wycenę",
+        "effects": [
+          {
+            "op": "flag",
+            "field": "fuel_blocked",
+            "value": true
+          },
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_002",
+            "delay": 3
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "on_present": [
+      {
+        "op": "flag",
+        "field": "fuel_blocked",
+        "value": true
+      }
+    ],
+    "delivery": "weighted",
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_002",
+    "title": "Janusz oddzwania",
+    "weight": null,
+    "conditions": [
+      {
+        "field": "fuel_blocked",
+        "operator": "eq",
+        "value": true
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zleć fachową naprawę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 65000
+          },
+          {
+            "op": "schedule_repair",
+            "days": 1,
+            "condition_points": 12
+          }
+        ]
+      },
+      "B": {
+        "label": "Utrzymaj wyłączenie",
+        "effects": [
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_002",
+            "delay": 3
+          }
+        ]
+      }
+    },
+    "cooldown": 0,
+    "delivery": "scheduled",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_003",
+    "title": "Drukarka ma urlop",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "condition",
+        "operator": "lt",
+        "value": 85
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Napraw stanowisko",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 10000
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Przekieruj do sprawnej kasy",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 8500,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "rel.NPC_001",
+            "amount": -1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_004",
+    "title": "Ciemność pod pylonem",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "condition",
+        "operator": "lt",
+        "value": 90
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Napraw oznaczenie",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 18000
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Zabezpiecz i poczekaj na wycenę",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_demand",
+            "bps": 9500,
+            "days": 3
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_011",
+    "title": "Hurtownia dzwoni",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "free_capacity.PRODUCT_001",
+        "operator": "gte",
+        "value": 1000
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zamów 1000 l PB95",
+        "effects": [
+          {
+            "op": "order",
+            "product_id": "PRODUCT_001",
+            "quantity": 1000,
+            "price_bps": 10000
+          }
+        ]
+      },
+      "B": {
+        "label": "Zachowaj gotówkę",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_013",
+    "title": "Oferta hurtowa",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "free_capacity.PRODUCT_001",
+        "operator": "gte",
+        "value": 2000
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Kup 2000 l PB95 z rabatem",
+        "effects": [
+          {
+            "op": "order",
+            "product_id": "PRODUCT_001",
+            "quantity": 2000,
+            "price_bps": 9700
+          }
+        ]
+      },
+      "B": {
+        "label": "Odmów",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_014",
+    "title": "Cena spada",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "inventory_cost_above_market.PRODUCT_001",
+        "operator": "eq",
+        "value": true
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Obniż cenę PB95 o 10 gr na dziś",
+        "effects": [
+          {
+            "op": "price_adjust",
+            "product_id": "PRODUCT_001",
+            "amount": -10
+          }
+        ]
+      },
+      "B": {
+        "label": "Utrzymaj cenę",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_015",
+    "title": "Brakuje ON",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "projected_shortage.PRODUCT_002",
+        "operator": "eq",
+        "value": true
+      },
+      {
+        "field": "free_capacity.PRODUCT_002",
+        "operator": "gte",
+        "value": 500
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zamów 500 l z dopłatą 10 gr/l",
+        "effects": [
+          {
+            "op": "order",
+            "product_id": "PRODUCT_002",
+            "quantity": 500,
+            "price_bps": 10000,
+            "surcharge": 10
+          }
+        ]
+      },
+      "B": {
+        "label": "Poinformuj o ograniczonej dostępności",
+        "effects": [
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": -1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_021",
+    "title": "Grafik na lodówce",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "staff",
+        "operator": "gte",
+        "value": 2
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Opłać zastępstwo",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 8000
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Skróć godziny obsługi",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 9000,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_022",
+    "title": "Rysiek zna klientów",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "rel.NPC_001",
+        "operator": "gte",
+        "value": 1
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Opłać dodatkową pomoc",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 6000
+          },
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 11000,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Zachowaj grafik",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_024",
+    "title": "Nowy kandydat",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "throughput_shortage",
+        "operator": "eq",
+        "value": true
+      },
+      {
+        "field": "staff",
+        "operator": "lt",
+        "value": 6
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zatrudnij pracownika",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 15000
+          },
+          {
+            "op": "delta",
+            "field": "staff",
+            "amount": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Pozostań przy zespole",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_025",
+    "title": "Krótkie szkolenie",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "morale",
+        "operator": "gte",
+        "value": 40
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zorganizuj szkolenie",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 10000
+          },
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 9500,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 3
+          }
+        ]
+      },
+      "B": {
+        "label": "Odłóż szkolenie",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_031",
+    "title": "Reklamacja przy kasie",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "reputation",
+        "operator": "lt",
+        "value": 80
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Sprawdź i obsłuż reklamację",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 3000
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 3
+          },
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_032",
+            "delay": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Sprawdź dokumenty we własnym zakresie",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 9500,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          },
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_032",
+            "delay": 2
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "first_day_forced": true,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_032",
+    "title": "Klient wrócił",
+    "weight": null,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Usprawnij obsługę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 5000
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Wyjaśnij wynik kontroli",
+        "effects": [
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "scheduled",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_033",
+    "title": "Zgubiony portfel",
+    "weight": 3,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Zorganizuj bezpieczny zwrot",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 1500
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 3
+          }
+        ]
+      },
+      "B": {
+        "label": "Zabezpiecz i przekaż zgodnie z zasadami",
+        "effects": [
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_035",
+    "title": "Kolejka znikąd",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "throughput_shortage",
+        "operator": "eq",
+        "value": true
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Opłać dodatkową obsadę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 6000
+          },
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 11000,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Informuj o czasie oczekiwania",
+        "effects": [
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": -1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_042",
+    "title": "Kredyt obrotowy",
+    "weight": 3,
+    "conditions": [
+      {
+        "field": "cash",
+        "operator": "lt",
+        "value": 800000
+      },
+      {
+        "field": "credit_remaining",
+        "operator": "gte",
+        "value": 100000
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Uruchom 1000 zł kredytu",
+        "effects": [
+          {
+            "op": "borrow",
+            "amount": 100000
+          }
+        ]
+      },
+      "B": {
+        "label": "Odmów",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_050",
+    "title": "Podsumowanie miesiąca",
+    "weight": null,
+    "conditions": [
+      {
+        "field": "day",
+        "operator": "eq",
+        "value": 29
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Przejrzyj raport",
+        "effects": [
+          {
+            "op": "fact",
+            "code": "FINANCE_REVIEW"
+          }
+        ]
+      },
+      "B": {
+        "label": "Sprawdź wycenę majątku",
+        "effects": [
+          {
+            "op": "fact",
+            "code": "ASSET_REVIEW"
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "calendar",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_051",
+    "title": "Kawa przed pracą",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "coffee",
+        "operator": "eq",
+        "value": false
+      },
+      {
+        "field": "day",
+        "operator": "gte",
+        "value": 2
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Kup wyposażenie za 900 zł",
+        "effects": [
+          {
+            "op": "invest_coffee",
+            "amount": 90000,
+            "days": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Pozostań przy obecnej ofercie",
+        "effects": []
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_054",
+    "title": "Pusta półka",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "quantity.PRODUCT_003",
+        "operator": "lt",
+        "value": 40
+      },
+      {
+        "field": "free_capacity.PRODUCT_003",
+        "operator": "gte",
+        "value": 100
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zamów 100 sztuk",
+        "effects": [
+          {
+            "op": "order",
+            "product_id": "PRODUCT_003",
+            "quantity": 100,
+            "price_bps": 10000
+          }
+        ]
+      },
+      "B": {
+        "label": "Zaproponuj dostępne alternatywy",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "shop_demand",
+            "bps": 9500,
+            "days": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 5,
+    "delivery": "weighted",
+    "on_present": [],
+    "status": "specified_not_implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_061",
+    "title": "Flota z budowy",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "quantity.PRODUCT_002",
+        "operator": "gte",
+        "value": 1000
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Podejmij współpracę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 12000
+          },
+          {
+            "op": "modifier",
+            "target": "all_demand",
+            "bps": 11500,
+            "days": 3
+          },
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_062",
+            "delay": 3
+          }
+        ]
+      },
+      "B": {
+        "label": "Odmów",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_062",
+    "title": "Flota wraca",
+    "weight": null,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Przedłuż umowę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 18000
+          },
+          {
+            "op": "modifier",
+            "target": "all_demand",
+            "bps": 12000,
+            "days": 4
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Zakończ współpracę",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "scheduled",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_063",
+    "title": "Weekendowy festyn",
+    "weight": 4,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Zorganizuj promocję",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 9000
+          },
+          {
+            "op": "modifier",
+            "target": "all_demand",
+            "bps": 11000,
+            "days": 2
+          },
+          {
+            "op": "modifier",
+            "target": "shop_demand",
+            "bps": 14000,
+            "days": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Działaj normalnie",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_064",
+    "title": "Dziwny odgłos pompy",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "condition",
+        "operator": "lt",
+        "value": 80
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zleć przegląd profilaktyczny",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 18000
+          },
+          {
+            "op": "delta",
+            "field": "condition",
+            "amount": 3
+          },
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 9000,
+            "days": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Ogranicz obsługę i odłóż przegląd",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 8000,
+            "days": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_065",
+    "title": "Lokalny producent",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "free_capacity.PRODUCT_003",
+        "operator": "gte",
+        "value": 100
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zamów 100 sztuk",
+        "effects": [
+          {
+            "op": "order",
+            "product_id": "PRODUCT_003",
+            "quantity": 100,
+            "price_bps": 8500
+          }
+        ]
+      },
+      "B": {
+        "label": "Nie zamawiaj",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_066",
+    "title": "Okienko cysterny",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "free_capacity.PRODUCT_002",
+        "operator": "gte",
+        "value": 1500
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Zarezerwuj dostawę",
+        "effects": [
+          {
+            "op": "order",
+            "product_id": "PRODUCT_002",
+            "quantity": 1500,
+            "price_bps": 9600
+          }
+        ]
+      },
+      "B": {
+        "label": "Zachowaj rezerwę",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_067",
+    "title": "Konkurs na najlepszą stację",
+    "weight": 3,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Zgłoś ORBITĘ",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 15000
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          },
+          {
+            "op": "schedule_event",
+            "event_id": "EVT_068",
+            "delay": 3
+          }
+        ]
+      },
+      "B": {
+        "label": "Odmów",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_068",
+    "title": "Gazeta przyjeżdża",
+    "weight": null,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Przygotuj akcję promocyjną",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 7000
+          },
+          {
+            "op": "modifier",
+            "target": "all_demand",
+            "bps": 11500,
+            "days": 3
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Poprzestań na rozmowie",
+        "effects": [
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "scheduled",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_069",
+    "title": "Załoga ma dość nadgodzin",
+    "weight": 4,
+    "conditions": [
+      {
+        "field": "morale",
+        "operator": "lt",
+        "value": 80
+      }
+    ],
+    "options": {
+      "A": {
+        "label": "Wypłać premię",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 16000
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 5
+          }
+        ]
+      },
+      "B": {
+        "label": "Odciąż zmianę",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 8500,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "morale",
+            "amount": 2
+          }
+        ]
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_070",
+    "title": "Tajemniczy klient",
+    "weight": 3,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Zapewnij dodatkową obsługę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 4500
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 3
+          }
+        ]
+      },
+      "B": {
+        "label": "Obsłuż jak każdego",
+        "effects": [
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_071",
+    "title": "Rywal rozwiesza reklamy",
+    "weight": 4,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Zrób akcję cenową PB95",
+        "effects": [
+          {
+            "op": "price_adjust",
+            "product_id": "PRODUCT_001",
+            "amount": -5
+          },
+          {
+            "op": "modifier",
+            "target": "all_demand",
+            "bps": 10800,
+            "days": 1
+          }
+        ]
+      },
+      "B": {
+        "label": "Utrzymaj pozycję",
+        "effects": []
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  },
+  {
+    "id": "EVT_072",
+    "title": "Porządki na placu",
+    "weight": 3,
+    "conditions": [],
+    "options": {
+      "A": {
+        "label": "Zamów ekipę",
+        "effects": [
+          {
+            "op": "expense",
+            "amount": 8500
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 2
+          }
+        ]
+      },
+      "B": {
+        "label": "Zrób to własnymi siłami",
+        "effects": [
+          {
+            "op": "modifier",
+            "target": "all_throughput",
+            "bps": 9000,
+            "days": 1
+          },
+          {
+            "op": "delta",
+            "field": "reputation",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "cooldown": 8,
+    "on_present": [],
+    "delivery": "weighted",
+    "status": "implemented",
+    "station_id": "STATION_001"
+  }
+]

@@ -1,0 +1,35 @@
+{
+    "version": "0.2.0",
+    "note": "Parametry rozgrywki, nie historyczne ceny ani rzeczywisty kontrakt.",
+    "rival": {
+        "id": "COMPANY_002",
+        "minMargin": 10,
+        "maxMargin": 30,
+        "openingMargin": 20,
+        "reactionStep": 4
+    },
+    "lease": {
+        "stationId": "STATION_002",
+        "offerDay": 5,
+        "expires": 12,
+        "secondOfferDay": 19,
+        "secondExpires": 26,
+        "openingDelay": 2,
+        "initialFuel": 2000,
+        "initialShop": 100,
+        "targetFuel": 2500,
+        "targetShop": 100,
+        "fuelCapacity": 5000,
+        "shopCapacity": 200,
+        "dailyFuelDemand": [
+            650,
+            750
+        ],
+        "dailyShopDemand": 55,
+        "dailyFuelThroughput": 1550,
+        "dailyShopThroughput": 65,
+        "dailyStaff": 2,
+        "reserve": 500000,
+        "depositRecoveryBps": 9000
+    }
+}

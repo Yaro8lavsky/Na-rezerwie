@@ -1,0 +1,20 @@
+{
+  "modules": [
+    "config/acceptance_cases.json",
+    "config/competition_1998.json",
+    "config/economy_1998.json",
+    "config/events_core.json",
+    "config/npcs.json",
+    "config/story_1998.json",
+    "config/technical_1998.json",
+    "config/world.json",
+    "src/competition.js",
+    "src/engine.js",
+    "src/narrative.js",
+    "src/opportunities.js",
+    "src/technical.js"
+  ],
+  "prefix": "(()=>{const mods={",
+  "suffix": "};const cache={};function load(id){if(cache[id])return cache[id].exports;if(!mods[id])throw Error('Missing module '+id);const m=cache[id]={exports:{}};mods[id](m,m.exports,req=>{const parts=id.split('/');parts.pop();for(const x of req.split('/')){if(x==='..')parts.pop();else if(x!=='.')parts.push(x)}let resolved=parts.join('/');if(!mods[resolved])resolved+='.js';return load(resolved)});return m.exports}window.NR={engine:load('src/engine.js'),story:load('src/narrative.js'),config:load('config/economy_1998.json')};})();",
+  "separator": ",\n"
+}

@@ -1,0 +1,676 @@
+{
+  "EVT_001": {
+    "audience": [
+      "NPC_003",
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_003",
+        "mood": "neutral",
+        "text": "Zlecono diagnostykę. Najpierw ustalimy, co się stało, a później będziemy rozmawiać o kosztach."
+      },
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Majster ma sprawdzić urządzenie. Ja tylko chciałem wiedzieć, kiedy znowu będzie można sprzedawać."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_003",
+        "mood": "facepalm",
+        "text": "Czekamy na wycenę. Urządzenie jest wyłączone, a od czekania jeszcze żaden odmierzacz się nie naprawił."
+      },
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Na razie czekamy. To też jest pewna forma działania, tylko bez przychodów."
+      }
+    ]
+  },
+  "EVT_002": {
+    "audience": [
+      "NPC_003",
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_003",
+        "mood": "satisfied",
+        "text": "Naprawa zlecona. Jak skończę, wtedy będzie można mówić o sprawnym urządzeniu."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Koszt naprawy mamy w rozliczeniu. Teraz pozostaje odzyskać sprzedaż."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_003",
+        "mood": "facepalm",
+        "text": "Dalej wyłączone. Czekam na decyzję, nie na cud."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "skeptical",
+        "text": "Nie ma kosztu naprawy. Nie ma też sprzedaży paliwa. Proszę uwzględnić obie informacje."
+      }
+    ]
+  },
+  "EVT_003": {
+    "audience": [
+      "NPC_001",
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Zlecono naprawę stanowiska. Nareszcie drukarka ma szansę wrócić do pracy."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Drukarka ma zostać naprawiona. Fakturę proszę przekazać normalnie."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Przenosimy obsługę do drugiej kasy. Zawsze mówiłem, że trzeba mieć plan zapasowy."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "irritated",
+        "text": "Drukarka nie pracuje, więc reszta ma pracować za dwie."
+      }
+    ]
+  },
+  "EVT_004": {
+    "audience": [
+      "NPC_003"
+    ],
+    "A": [
+      {
+        "npc": "NPC_003",
+        "mood": "satisfied",
+        "text": "Oznakowanie do naprawy. Przynajmniej wiadomo, co jest do zrobienia."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_003",
+        "mood": "neutral",
+        "text": "Zabezpieczone. Na wycenę można poczekać, na bezpieczeństwo nie."
+      }
+    ]
+  },
+  "EVT_011": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Zamówiliśmy tysiąc litrów. Hurtownia wie, że może na nas liczyć."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Tym razem nie zamawiamy. Nawet dobry interes musi mieć pokrycie."
+      }
+    ]
+  },
+  "EVT_013": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Zamówienie po rabacie jest opłacone. Teraz patrzymy na zapasy i termin dostawy."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "sarcastic",
+        "text": "Odmówiliśmy. Rabat to nie jest obowiązek zakupu."
+      }
+    ]
+  },
+  "EVT_014": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Obniżamy cenę na dziś. Zobaczymy, czy klienci to zauważą."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Zostawiamy cenę. Konkurencja też kiedyś musi zarobić."
+      }
+    ]
+  },
+  "EVT_015": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "skeptical",
+        "text": "Zamówienie z dopłatą wpisane. Każdy grosz na litrze jest nadal groszem."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Informujemy o ograniczonej dostępności. Lepiej tak niż obiecywać towar, którego nie ma."
+      }
+    ]
+  },
+  "EVT_021": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Zastępstwo opłacone. Grafik znów wygląda jak grafik."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Skracamy godziny obsługi. Grafik się zgadza, tylko doba zrobiła się krótsza."
+      }
+    ]
+  },
+  "EVT_022": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Będzie dodatkowa pomoc. Klienci nie przyjeżdżają przecież według grafiku."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Zostajemy przy obsadzie. Zobaczymy, jak pójdzie."
+      }
+    ]
+  },
+  "EVT_024": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Zatrudniliśmy pracownika. Wypłata od teraz również będzie się zgłaszać co miesiąc."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "sarcastic",
+        "text": "Zostajemy przy obecnym zespole. Jeden formularz mniej."
+      }
+    ]
+  },
+  "EVT_025": {
+    "audience": [
+      "NPC_003"
+    ],
+    "A": [
+      {
+        "npc": "NPC_003",
+        "mood": "satisfied",
+        "text": "Będzie szkolenie. Wolę tłumaczyć przed awarią niż po awarii."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_003",
+        "mood": "neutral",
+        "text": "Szkolenie odłożone. Mam nadzieję, że tylko szkolenie."
+      }
+    ]
+  },
+  "EVT_031": {
+    "audience": [
+      "NPC_001",
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Reklamację obsługujemy. Klient powinien wiedzieć, że traktujemy go poważnie."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Koszt obsługi reklamacji zapisany. Sprawa jeszcze wymaga domknięcia."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Sprawdzamy dokumenty sami. Zobaczymy, czy wszystko się zgadza."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "skeptical",
+        "text": "Dokumenty sprawdzimy. Ja nie jestem od domyślania się. Ja jestem od tego, żeby się zgadzało."
+      }
+    ]
+  },
+  "EVT_032": {
+    "audience": [
+      "NPC_002",
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Usprawniamy obsługę. Wolałabym, żeby następnym razem nie trzeba było poprawiać tego samego."
+      },
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Klient wrócił. Czyli przynajmniej wie, gdzie jesteśmy."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "sarcastic",
+        "text": "Wyjaśniamy wynik kontroli. Klient wrócił, więc możemy zamknąć temat rozmową."
+      },
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Klient wrócił po wyjaśnienie. To nadal jest kontakt z klientem."
+      }
+    ]
+  },
+  "EVT_033": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Organizujemy zwrot portfela. Dobra opinia w mieście jest coś warta."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Portfel zabezpieczony. Niech wróci do właściciela właściwą drogą."
+      }
+    ]
+  },
+  "EVT_035": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Dodatkowa obsada zamówiona. Kolejka może oznaczać całkiem dobry dzień."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Informujemy o czasie oczekiwania. Przynajmniej klient wie, na co czeka."
+      }
+    ]
+  },
+  "EVT_042": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "skeptical",
+        "text": "Kredyt uruchomiony. Przypominam, że bank nie prowadzi działalności charytatywnej."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Tym razem bez nowego kredytu. Proszę nie mylić tego z brakiem starych rat."
+      }
+    ]
+  },
+  "EVT_050": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Przeglądamy raport miesiąca. Przychód to nie zysk, a gotówka to nie majątek."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Sprawdzamy wartość majątku. Segregator z fakturami sam się nie wycenia."
+      }
+    ]
+  },
+  "EVT_051": {
+    "audience": [
+      "NPC_001",
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Zamówiliśmy wyposażenie do kawy. Może jeszcze będziemy znani z czegoś poza paliwem."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "skeptical",
+        "text": "Dziewięćset złotych za wyposażenie zapisane. Teraz kawa musi znaleźć klientów."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Zostajemy przy dotychczasowej ofercie. Na kawę przyjdzie pora."
+      },
+      {
+        "npc": "NPC_002",
+        "mood": "sarcastic",
+        "text": "Nie wydaliśmy dziewięciuset złotych. To też jest konkretna decyzja."
+      }
+    ]
+  },
+  "EVT_054": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Zamówienie na sklep wysłane. Półka nie napełni się sama."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Proponujemy to, co mamy. Nie da się sprzedać produktu z samego cennika."
+      }
+    ]
+  },
+  "EVT_061": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Umowa ruszyła. Teraz trzeba mieć co sprzedawać."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Nie każda obietnica to przychód."
+      }
+    ]
+  },
+  "EVT_062": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Cztery dni ruchu. Niech hurtownia nie zasypia."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Rozliczyliśmy się. Następny klient, proszę."
+      }
+    ]
+  },
+  "EVT_063": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Oby ludzie przyszli nie tylko do toalety."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Nie każda impreza musi mieć naszą fakturę."
+      }
+    ]
+  },
+  "EVT_064": {
+    "audience": [
+      "NPC_003"
+    ],
+    "A": [
+      {
+        "npc": "NPC_003",
+        "mood": "facepalm",
+        "text": "Dzieci po dzieciach. Lepiej zapobiegać niż szukać części."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_003",
+        "mood": "neutral",
+        "text": "Ograniczamy ruch. Sprawa nie zniknęła."
+      }
+    ]
+  },
+  "EVT_065": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Zobaczymy, czy Niedorzecze lubi lokalne produkty."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "To sklep, nie magazyn wojewódzki."
+      }
+    ]
+  },
+  "EVT_066": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Pieniądze wyszły. Paliwo jeszcze jedzie."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Gotówka też jest towarem, tylko bardziej płynnym."
+      }
+    ]
+  },
+  "EVT_067": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "skeptical",
+        "text": "Dyplomu nie księguje się jako gotówki."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Za 150 zł można zrobić coś bardziej przydatnego."
+      }
+    ]
+  },
+  "EVT_068": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "confident",
+        "text": "Wreszcie ktoś nas fotografuje nie z powodu awarii."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "W gazecie wystarczy mała wzmianka."
+      }
+    ]
+  },
+  "EVT_069": {
+    "audience": [
+      "NPC_002"
+    ],
+    "A": [
+      {
+        "npc": "NPC_002",
+        "mood": "irritated",
+        "text": "Premia kosztuje. Wymiana całej załogi też."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_002",
+        "mood": "neutral",
+        "text": "Mniej ruchu, mniej zmęczenia."
+      }
+    ]
+  },
+  "EVT_070": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "nervous",
+        "text": "Nie wiem, kim był, ale wyszedł zadowolony."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Każdy klient dostaje tę samą obsługę."
+      }
+    ]
+  },
+  "EVT_071": {
+    "audience": [
+      "NPC_001"
+    ],
+    "A": [
+      {
+        "npc": "NPC_001",
+        "mood": "angry",
+        "text": "Cena na pylonie zmieniona. Teraz liczymy klientów."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_001",
+        "mood": "reassuring",
+        "text": "Nie każda reklama konkurenta wymaga naszej paniki."
+      }
+    ]
+  },
+  "EVT_072": {
+    "audience": [
+      "NPC_003"
+    ],
+    "A": [
+      {
+        "npc": "NPC_003",
+        "mood": "neutral",
+        "text": "Plac ogarnięty. Tym razem bez znikających narzędzi."
+      }
+    ],
+    "B": [
+      {
+        "npc": "NPC_003",
+        "mood": "neutral",
+        "text": "Zespół zrobi to sam. Trochę wolniej pójdzie sprzedaż."
+      }
+    ]
+  }
+}
