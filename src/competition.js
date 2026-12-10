@@ -23,5 +23,5 @@ function rivalDay(seed, day, costs, previous, playerMargins) {
     }
     return { id: exports.RULES.rival.id, day, margins, prices };
 }
-function leaseWindow(day) { const l = exports.RULES.lease; return day >= l.offerDay && day <= l.expires ? { created: l.offerDay, expires: l.expires } : day >= l.secondOfferDay && day <= l.secondExpires ? { created: l.secondOfferDay, expires: l.secondExpires } : null; }
+function leaseWindow(day) { if(day>=31){const created=31+Math.floor((day-31)/7)*7;return day<=created+5?{created,expires:created+5}:null;}const l = exports.RULES.lease; return day >= l.offerDay && day <= l.expires ? { created: l.offerDay, expires: l.expires } : day >= l.secondOfferDay && day <= l.secondExpires ? { created: l.secondOfferDay, expires: l.secondExpires } : null; }
 

@@ -7,7 +7,7 @@ function testBriefing(html){
  function makeUI(){const root={innerHTML:"",addEventListener(){},querySelector(){return null}},doc={querySelector(){return root}},storage={getItem(){return null},setItem(){}};return new Function("window","document","localStorage",scripts[2].replace(/boot\(\);\s*$/,"")+";return {set(g){s=g},queue(){return guideQueue(N.getNarrative(s))},ack(x){guideAck(x)},render,html(){return root.innerHTML},force(k){forcedStage=k;guideSeen.delete(dayId(k));},dashboard(t){guideHidden=true;tab=t;render()},transact,get(){return s}}")(w,doc,storage)}
  function check(v,msg){if(!v)throw Error(msg)}
  const seeds=[1,2,3,4,5,7,11,13,17,19,23,29,31,37,41,42,99,123,2026,9999];const rows={};let days=0;
- for(const mode of ["minimal","managed"]){const counts=[];for(const seed of seeds){let g=E.createGame(seed),count=0;const ui=makeUI();
+ for(const mode of ["minimal","managed"]){const counts=[];for(const seed of seeds){let g=E.createGame(seed,30),count=0;const ui=makeUI();
   if(mode==="managed")g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});
   function drain(){ui.set(g);let q=ui.queue(),guard=0;while(q.length&&q[0].kind!=="summary"&&q[0].kind!=="event"){check(++guard<100,"queue loop");check(!["offer","lease"].includes(q[0].kind),"optional deal forced");check(q[0].kind!=="report"||g.phase!=="DECISION","ordinary report forced");if(seed===42)ui.render();count++;if(q[0].kind==="storyline"){const st=q[0].data,o=st.options.find(o=>o.id==="DECLINE")||st.options.at(-1);g=E.apply(g,{type:"story_choice",instanceId:st.instanceId,stage:st.stage,option:o.id});ui.set(g)}else ui.ack(q[0].id);q=ui.queue();}}
   while(g.phase==="DECISION"){drain();const ev=E.currentEvent(g);if(ev){check(ui.queue()[0].kind==="event","mandatory event lost");const op=ev.options.find(o=>o.available);check(op,"no enabled event");g=E.apply(g,{type:"resolve",option:op.option});count++;}
@@ -16,7 +16,7 @@ function testBriefing(html){
    g=E.apply(g,{type:"close"});count++;days++;
   }drain();counts.push(count);
  }counts.sort((a,b)=>a-b);rows[mode]=(counts[9]+counts[10])/2;}
- const ui=makeUI();let g=E.createGame(42);ui.set(g);ui.transact({type:"close"});check(ui.get().day===1,"skipped event");
+ const ui=makeUI();let g=E.createGame(42,30);ui.set(g);ui.transact({type:"close"});check(ui.get().day===1,"skipped event");
  const ev=E.currentEvent(g);g=E.apply(g,{type:"resolve",option:ev.options.find(o=>o.available).option});ui.set(g);ui.force("shop");check(ui.queue().some(x=>x.kind==="stage"&&x.data==="shop"),"optional shop inaccessible");
  for(const tab of ["station","shop","finance","market","network","service","supply","story","reports"]){ui.dashboard(tab);check(ui.html().length>0,"empty dashboard "+tab);}
  check(rows.managed<=80&&rows.minimal<=90,"briefing regression");

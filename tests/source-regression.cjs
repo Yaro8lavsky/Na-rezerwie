@@ -4,7 +4,7 @@ function testSource(html,engine){
  const seeds=[1,2,3,7,11,17,42,99,123,2026];let days=0;
  function check(v,msg){if(!v)throw Error(msg)}
  for(const seed of seeds){
-  let a=engine.createGame(seed),b=embedded.createGame(seed);
+  let a=engine.createGame(seed,30),b=embedded.createGame(seed,30);
   check(engine.save(a)===embedded.save(b),"initial state "+seed);
   const old=JSON.parse(engine.save(a));old.rulesVersion="0.3.4";check(engine.load(JSON.stringify(old)).rulesVersion===engine.VERSION,"migration");
   while(a.phase==="DECISION"){

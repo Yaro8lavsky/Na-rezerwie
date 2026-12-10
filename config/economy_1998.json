@@ -4,7 +4,7 @@
     "campaign": {
         "era_id": "ERA_01",
         "start_date": "1998-02-01",
-        "days": 30,
+        "days": 60,
         "station_id": "STATION_001",
         "location_id": "LOC_013",
         "company_id": "COMPANY_001"
@@ -91,7 +91,9 @@
         "credit_draw_step": 100000,
         "principal_due_days": [
             15,
-            30
+            30,
+            45,
+            60
         ],
         "principal_installment": 200000,
         "wear_interval_days": 2
