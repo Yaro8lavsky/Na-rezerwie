@@ -7,3 +7,31 @@ function run(E,C){let stats={};for(const mode of ["minimal","managed","highmargi
 out[g.phase==="INSOLVENT"?"bankrupt":"finished"]++;if(g.progression.act===2){out.advanced++;out.advanceDays.push(g.progression.unlocks[1].day);check(g.facts.filter(f=>f.type==="chapter_unlocked"&&f.story.act===2).length===1,"duplicate gate");}if(g.phase==="FINISHED")check(g.day===61,"end");for(const row of g.dailyReports.filter(r=>r.day===45||r.day===60))check(row.principalDue>0||row.debt===0,"installment");}stats[mode]=out;}
 check(stats.minimal.advanced===0&&stats.highmargin.advanced>0&&stats.recover.advanceDays.some(d=>d>30),"gate paths");return stats}
 console.log(JSON.stringify(run(E,C)));
+
+
+function expansion(E,C){
+ const leases=[];
+ for(let seed=1;seed<=10;seed++){
+  let g=E.createGame(seed);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});
+  while(g.phase==="DECISION"){
+   g=resolve(g,E);g=stock(g,E,C,true);
+   if(g.progression.act===2&&g.day<=55&&!g.network.branch){
+    let q=E.networkStatus(g).lease;
+    if(q.window&&!q.available&&q.requiredCash>g.cash){
+     const amount=Math.ceil((q.requiredCash-g.cash)/100000)*100000;
+     if(amount<=E.cashRisk(g).creditRemaining)g=E.apply(g,{type:"borrow",amount});
+     q=E.networkStatus(g).lease;
+    }
+    if(q.available)g=E.apply(g,{type:"lease_station"});
+   }
+   g=E.apply(g,{type:"close"});check(E.save(g)===E.save(E.load(E.save(g))),"expansion save");
+  }
+  check(g.phase==="FINISHED"&&g.network.branch,"expansion completion "+seed);
+  check(g.network.branch.contractDay>g.progression.unlocks[1].day,"lease before chapter");
+  const reports=g.dailyReports.filter(x=>x.branch);
+  check(reports.length>0&&reports[0].day===g.network.branch.openDay,"branch reports");
+  leases.push({seed,contract:g.network.branch.contractDay,opened:g.network.branch.openDay,branchReports:reports.length,phase:g.phase,cash:g.cash});
+ }
+ return leases;
+}
+console.log(JSON.stringify({expansion:expansion(E,C)}));
