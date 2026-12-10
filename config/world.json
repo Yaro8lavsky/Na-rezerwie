@@ -1,108 +1,111 @@
 {
-    "project_id": "NR",
-    "working_title": "Na Rezerwie",
-    "title_approved": false,
-    "decisions": {
-        "era": "1990s_to_present",
-        "geography": "fictional_towns_companies_characters_authentic_polish_context",
-        "humor": "adult_satire",
-        "narration": "mockumentary_confessionals",
-        "names": "user_approval",
-        "graphics": "user_generated_from_briefs",
-        "realism_target": 0.8,
-        "satire_target": 0.2,
-        "reference_universe": "Gmina X",
-        "starting_year": 1998
+  "project_id": "NR",
+  "working_title": "Na Rezerwie",
+  "title_approved": false,
+  "decisions": {
+    "era": "1990s_to_present",
+    "geography": "fictional_towns_companies_characters_authentic_polish_context",
+    "humor": "adult_satire",
+    "narration": "mockumentary_confessionals",
+    "names": "user_approval",
+    "graphics": "user_generated_from_briefs",
+    "realism_target": 0.8,
+    "satire_target": 0.2,
+    "reference_universe": "Gmina X",
+    "starting_year": 1998
+  },
+  "stations": [
+    {
+      "id": "STATION_001",
+      "display_name": "ORBITA",
+      "location_id": "LOC_013",
+      "company_id": "COMPANY_001",
+      "type_id": "TYPE_001",
+      "name_approved": true
     },
-    "stations": [
-        {
-            "id": "STATION_001",
-            "display_name": "ORBITA",
-            "location_id": "LOC_013",
-            "company_id": "COMPANY_001",
-            "type_id": "TYPE_001",
-            "name_approved": true
-        },
-        {
-            "id": "STATION_002",
-            "display_name": null,
-            "location_id": null,
-            "company_id": "COMPANY_002",
-            "type_id": "TYPE_001"
-        }
-    ],
-    "companies": [
-        {
-            "id": "COMPANY_001",
-            "display_name": "ORBITA",
-            "role": "gracz",
-            "name_approved": true
-        },
-        {
-            "id": "COMPANY_002",
-            "display_name": null,
-            "role": "rywal lub punkt do dzierżawy"
-        },
-        {
-            "id": "COMPANY_003",
-            "display_name": null,
-            "role": "serwis"
-        },
-        {
-            "id": "COMPANY_004",
-            "display_name": null,
-            "role": "hurtownia"
-        },
-        {
-            "id": "COMPANY_005",
-            "display_name": null,
-            "role": "bank"
-        }
-    ],
-    "station_types": [
-        {
-            "id": "TYPE_001",
-            "description": "mała stacja niezależna",
-            "scope": "mvp"
-        },
-        {
-            "id": "TYPE_002",
-            "description": "miejska",
-            "scope": "future"
-        },
-        {
-            "id": "TYPE_003",
-            "description": "tranzytowa",
-            "scope": "future"
-        },
-        {
-            "id": "TYPE_004",
-            "description": "wiejska",
-            "scope": "future"
-        },
-        {
-            "id": "TYPE_005",
-            "description": "flotowa",
-            "scope": "future"
-        },
-        {
-            "id": "TYPE_006",
-            "description": "turystyczna",
-            "scope": "future"
-        },
-        {
-            "id": "TYPE_007",
-            "description": "rozbudowana gastronomia",
-            "scope": "future"
-        },
-        {
-            "id": "TYPE_008",
-            "description": "węzeł wielousługowy",
-            "scope": "future"
-        }
-    ],
-    "chapter_transfer": "draft_pending_NR002",
-    "economy_1998": "not_calibrated",
-    "first_chapter_location": "LOC_013",
-    "version": "0.2"
+    {
+      "id": "STATION_002",
+      "display_name": null,
+      "location_id": null,
+      "company_id": null,
+      "type_id": "TYPE_001",
+      "role": "niezależna oferta dzierżawy; po zawarciu umowy oddział ORBITY"
+    }
+  ],
+  "companies": [
+    {
+      "id": "COMPANY_001",
+      "display_name": "ORBITA",
+      "role": "gracz",
+      "name_approved": true
+    },
+    {
+      "id": "COMPANY_002",
+      "display_name": "NAFTOMAX",
+      "role": "rywal",
+      "owner_npc_id": "NPC_010",
+      "name_approved": true
+    },
+    {
+      "id": "COMPANY_003",
+      "display_name": null,
+      "role": "serwis"
+    },
+    {
+      "id": "COMPANY_004",
+      "display_name": null,
+      "role": "hurtownia"
+    },
+    {
+      "id": "COMPANY_005",
+      "display_name": null,
+      "role": "bank"
+    }
+  ],
+  "station_types": [
+    {
+      "id": "TYPE_001",
+      "description": "mała stacja niezależna",
+      "scope": "mvp"
+    },
+    {
+      "id": "TYPE_002",
+      "description": "miejska",
+      "scope": "future"
+    },
+    {
+      "id": "TYPE_003",
+      "description": "tranzytowa",
+      "scope": "future"
+    },
+    {
+      "id": "TYPE_004",
+      "description": "wiejska",
+      "scope": "future"
+    },
+    {
+      "id": "TYPE_005",
+      "description": "flotowa",
+      "scope": "future"
+    },
+    {
+      "id": "TYPE_006",
+      "description": "turystyczna",
+      "scope": "future"
+    },
+    {
+      "id": "TYPE_007",
+      "description": "rozbudowana gastronomia",
+      "scope": "future"
+    },
+    {
+      "id": "TYPE_008",
+      "description": "węzeł wielousługowy",
+      "scope": "future"
+    }
+  ],
+  "chapter_transfer": "draft_pending_NR002",
+  "economy_1998": "not_calibrated",
+  "first_chapter_location": "LOC_013",
+  "version": "0.2"
 }
