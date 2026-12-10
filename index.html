@@ -1763,277 +1763,552 @@ module.exports=[
 },
 "config/npcs.json":function(module,exports,require){
 module.exports=[
-    {
-        "id": "NPC_001",
-        "display_name": "Ryszard „Rysiek” Kocur",
-        "role": "ajent",
-        "goal": "stabilna wypłata",
-        "strength": "Negocjacje i kontakty lokalne",
-        "weakness": "Kreatywne rozliczenia i stany magazynowe; próbuje omijać oficjalne procedury.",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "named",
-        "first_name": "Ryszard",
-        "last_name": "Kocur",
-        "nickname": "Rysiek",
-        "personality": "Urodzony handlarz, zaradny, cwany, towarzyski, liczne lokalne znajomości.",
-        "age_1998": 42,
-        "ages_by_era": {
-            "1998": 42,
-            "2006": 50,
-            "2016": 60,
-            "2026": 70
-        },
-        "appearance_draft": "Krępy, wąs, fryzura mullet, turkusowo-fioletowa kurtka sportowa, bordowa koszula, złoty łańcuszek.",
-        "vehicle_draft": "Mercedes W124",
-        "catchphrase": "Paliwo nie zginęło. Ono się jeszcze nie rozliczyło.",
-        "name_approved": true,
-        "profile_status": "author_profile_visual_details_pending",
-        "scope": "mvp_core",
-        "career_path": null
+  {
+    "id": "NPC_001",
+    "display_name": "Ryszard „Rysiek” Kocur",
+    "role": "ajent",
+    "goal": "stabilna wypłata",
+    "strength": "Negocjacje i kontakty lokalne",
+    "weakness": "Kreatywne rozliczenia i stany magazynowe; próbuje omijać oficjalne procedury.",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "first_name": "Ryszard",
+    "last_name": "Kocur",
+    "nickname": "Rysiek",
+    "personality": "Urodzony handlarz, zaradny, cwany, towarzyski, liczne lokalne znajomości.",
+    "age_1998": 42,
+    "ages_by_era": {
+      "1998": 42,
+      "2006": 50,
+      "2016": 60,
+      "2026": 70
     },
-    {
-        "id": "NPC_002",
-        "display_name": "Lucyna „Lusia” Kwiatkowska",
-        "role": "księgowa",
-        "goal": "płynność",
-        "strength": "Dokładność, faktury, płynność, dokumentacja; z czasem doskonale opanowuje technologie",
-        "weakness": "Początkowa nieufność wobec komputerów; obsesyjna dokładność",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "named",
-        "first_name": "Lucyna",
-        "last_name": "Kwiatkowska",
-        "nickname": "Lusia",
-        "personality": "Była księgowa przedsiębiorstwa państwowego. Inteligentna, lojalna, odporna na stres, bardzo suchy humor. Przeciwwaga dla Ryśka.",
-        "age_1998": 51,
-        "ages_by_era": {
-            "1998": 51,
-            "2006": 59,
-            "2016": 69,
-            "2026": 79
-        },
-        "appearance_draft": "Kręcone blond włosy, okulary, panterkowy kardigan, czarna spódnica, złota biżuteria, kawa w szklance.",
-        "vehicle_draft": null,
-        "catchphrase": "Ja nie jestem od domyślania się. Ja jestem od tego, żeby się zgadzało.",
-        "name_approved": true,
-        "profile_status": "author_profile_visual_details_pending",
-        "scope": "mvp_core",
-        "career_path": null
+    "appearance_draft": "Krępy, wąs, fryzura mullet, turkusowo-fioletowa kurtka sportowa, bordowa koszula, złoty łańcuszek.",
+    "vehicle_draft": "Mercedes W124",
+    "catchphrase": "Paliwo nie zginęło. Ono się jeszcze nie rozliczyło.",
+    "name_approved": true,
+    "profile_status": "author_profile_visual_details_pending",
+    "scope": "mvp_core",
+    "career_path": null
+  },
+  {
+    "id": "NPC_002",
+    "display_name": "Lucyna „Lusia” Kwiatkowska",
+    "role": "księgowa",
+    "goal": "płynność",
+    "strength": "Dokładność, faktury, płynność, dokumentacja; z czasem doskonale opanowuje technologie",
+    "weakness": "Początkowa nieufność wobec komputerów; obsesyjna dokładność",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "first_name": "Lucyna",
+    "last_name": "Kwiatkowska",
+    "nickname": "Lusia",
+    "personality": "Była księgowa przedsiębiorstwa państwowego. Inteligentna, lojalna, odporna na stres, bardzo suchy humor. Przeciwwaga dla Ryśka.",
+    "age_1998": 51,
+    "ages_by_era": {
+      "1998": 51,
+      "2006": 59,
+      "2016": 69,
+      "2026": 79
     },
-    {
-        "id": "NPC_003",
-        "display_name": "Janusz „Majster” Śrubka",
-        "role": "serwisant",
-        "goal": "stałe zlecenia",
-        "strength": "Zaradność techniczna, naprawa zamiast wymiany",
-        "weakness": "Sceptycyzm wobec nowych technologii i drogich części; improwizacja może dawać oszczędności lub dalsze problemy.",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "named",
-        "first_name": "Janusz",
-        "last_name": "Śrubka",
-        "nickname": "Majster",
-        "personality": "Doświadczony mechanik urządzeń paliwowych, bezpośredni, narzekający, lojalny, dumny z fachu. Garaż pełen używanych części i narzędzi. Nie znosi niekompetencji ani samodzielnych napraw przed przyjazdem.",
-        "age_1998": 46,
-        "ages_by_era": {
-            "1998": 46,
-            "2006": 54,
-            "2016": 64,
-            "2026": 74
-        },
-        "appearance_draft": "Potargane, przerzedzone włosy, zarost bez wyraźnego wąsa, niebieskie ogrodniczki, szara koszula, spracowana twarz.",
-        "vehicle_draft": "wysłużony samochód dostawczy, model do ustalenia",
-        "catchphrase": "Dzieci po dzieciach!",
-        "name_approved": true,
-        "profile_status": "author_profile_visual_details_pending",
-        "scope": "mvp_core",
-        "career_path": null,
-        "catchphrase_direction": "Zażenowanie, irytacja, zaskoczenie niekompetencją lub absurdalna awaria. Westchnienie, pokręcenie głową, przetarcie twarzy dłonią, spojrzenie w obiektyw. Używać oszczędnie."
+    "appearance_draft": "Kręcone blond włosy, okulary, panterkowy kardigan, czarna spódnica, złota biżuteria, kawa w szklance.",
+    "vehicle_draft": null,
+    "catchphrase": "Ja nie jestem od domyślania się. Ja jestem od tego, żeby się zgadzało.",
+    "name_approved": true,
+    "profile_status": "author_profile_visual_details_pending",
+    "scope": "mvp_core",
+    "career_path": null
+  },
+  {
+    "id": "NPC_003",
+    "display_name": "Janusz „Majster” Śrubka",
+    "role": "serwisant",
+    "goal": "stałe zlecenia",
+    "strength": "Zaradność techniczna, naprawa zamiast wymiany",
+    "weakness": "Sceptycyzm wobec nowych technologii i drogich części; improwizacja może dawać oszczędności lub dalsze problemy.",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "first_name": "Janusz",
+    "last_name": "Śrubka",
+    "nickname": "Majster",
+    "personality": "Doświadczony mechanik urządzeń paliwowych, bezpośredni, narzekający, lojalny, dumny z fachu. Garaż pełen używanych części i narzędzi. Nie znosi niekompetencji ani samodzielnych napraw przed przyjazdem.",
+    "age_1998": 46,
+    "ages_by_era": {
+      "1998": 46,
+      "2006": 54,
+      "2016": 64,
+      "2026": 74
     },
-    {
-        "id": "NPC_004",
-        "display_name": null,
-        "role": "kasjerka i gastronomia",
-        "goal": "autonomia",
-        "strength": "pomysłowość",
-        "weakness": "nie znosi niedoborów",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
+    "appearance_draft": "Potargane, przerzedzone włosy, zarost bez wyraźnego wąsa, niebieskie ogrodniczki, szara koszula, spracowana twarz.",
+    "vehicle_draft": "wysłużony samochód dostawczy, model do ustalenia",
+    "catchphrase": "Dzieci po dzieciach!",
+    "name_approved": true,
+    "profile_status": "author_profile_visual_details_pending",
+    "scope": "mvp_core",
+    "career_path": null,
+    "catchphrase_direction": "Zażenowanie, irytacja, zaskoczenie niekompetencją lub absurdalna awaria. Westchnienie, pokręcenie głową, przetarcie twarzy dłonią, spojrzenie w obiektyw. Używać oszczędnie."
+  },
+  {
+    "id": "NPC_004",
+    "display_name": "Marek „Precyzyjny” Mikrometr",
+    "first_name": "Marek",
+    "last_name": "Mikrometr",
+    "nickname": "Precyzyjny",
+    "age_1998": 45,
+    "role": "serwisant dystrybutorów",
+    "goal": "dokładne naprawy",
+    "appearance_draft": "szczupły, okulary, siwe skronie, granatowa odzież robocza, miernik",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_005",
+    "display_name": "Bogdan „Faza” Korkowski",
+    "first_name": "Bogdan",
+    "last_name": "Korkowski",
+    "nickname": "Faza",
+    "age_1998": 49,
+    "role": "elektryk",
+    "goal": "niezawodne instalacje",
+    "appearance_draft": "łysiejący, wąs, szara kurtka, miernik",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_006",
+    "display_name": "Roman „Beczka” Beczka",
+    "first_name": "Roman",
+    "last_name": "Beczka",
+    "nickname": "Beczka",
+    "age_1998": 52,
+    "role": "serwisant zbiorników i rurociągów",
+    "goal": "szczelność instalacji",
+    "appearance_draft": "masywny, krótka broda, zielona odzież robocza, pomarańczowy kask",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_007",
+    "display_name": "Czesław „Będzie Pan Zadowolony” Fuszerka",
+    "first_name": "Czesław",
+    "last_name": "Fuszerka",
+    "nickname": "Będzie Pan Zadowolony",
+    "age_1998": 44,
+    "role": "serwisant ogólny",
+    "goal": "szybkie zlecenia",
+    "appearance_draft": "szczupły, cienki wąs, dres, kamizelka, narzędzia",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_008",
+    "display_name": "Grażyna „Kasa” Grosik",
+    "first_name": "Grażyna",
+    "last_name": "Grosik",
+    "nickname": "Kasa",
+    "age_1998": 47,
+    "role": "kasjerka i gastronomia",
+    "goal": "zgodność kasy i sprzedaż",
+    "appearance_draft": "kręcone kasztanowe włosy, kolorowa bluzka, fartuch",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_009",
+    "display_name": "Sebastian „Młody” Niedoróbka",
+    "first_name": "Sebastian",
+    "last_name": "Niedoróbka",
+    "nickname": "Młody",
+    "age_1998": 19,
+    "role": "pracownik zmiany",
+    "goal": "nauka i awans",
+    "appearance_draft": "młody, blond włosy, kurtka ORBITA",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_010",
+    "display_name": "Waldemar „Waldek” Fortuna",
+    "first_name": "Waldemar",
+    "last_name": "Fortuna",
+    "nickname": "Waldek",
+    "age_1998": 48,
+    "role": "właściciel NAFTOMAX",
+    "goal": "rozwój konkurencyjnej sieci",
+    "appearance_draft": "ciemny garnitur, zaczesane włosy, telefon GSM, teczka",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_011",
+    "display_name": "Zbigniew „Cysterna” Baryłka",
+    "first_name": "Zbigniew",
+    "last_name": "Baryłka",
+    "nickname": "Cysterna",
+    "age_1998": 54,
+    "role": "kierowca dostaw",
+    "goal": "terminowe dostawy",
+    "appearance_draft": "wąs, czapka, koszula w kratę, granatowy bezrękawnik",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_012",
+    "display_name": "Mieczysław „Mietek” Upust",
+    "first_name": "Mieczysław",
+    "last_name": "Upust",
+    "nickname": "Mietek",
+    "age_1998": 43,
+    "role": "handlarz wyposażeniem",
+    "goal": "sprzedaż sprzętu",
+    "appearance_draft": "łysiejący, beżowy garnitur, katalog, kalkulator",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_013",
+    "display_name": "Henryk Paragraf",
+    "first_name": "Henryk",
+    "last_name": "Paragraf",
+    "nickname": null,
+    "age_1998": 58,
+    "role": "urzędnik",
+    "goal": "zgodność formalna",
+    "appearance_draft": "szczupły, okulary, brązowy garnitur, pieczątka",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_014",
+    "display_name": "Irena Procent",
+    "first_name": "Irena",
+    "last_name": "Procent",
+    "nickname": null,
+    "age_1998": 39,
+    "role": "bankierka",
+    "goal": "wiarygodność finansowa",
+    "appearance_draft": "brunetka, bordowy kostium, perły, dokumenty",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_015",
+    "display_name": "Marian „Aspirant” Pouczalski",
+    "first_name": "Marian",
+    "last_name": "Pouczalski",
+    "nickname": "Aspirant",
+    "age_1998": 46,
+    "role": "policjant",
+    "goal": "wyjaśnianie zdarzeń",
+    "appearance_draft": "wąs, granatowy mundur, notes",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_016",
+    "display_name": "Kazimierz „Inspektor” Szczelny",
+    "first_name": "Kazimierz",
+    "last_name": "Szczelny",
+    "nickname": "Inspektor",
+    "age_1998": 57,
+    "role": "inspektor techniczny",
+    "goal": "bezpieczeństwo i badania",
+    "appearance_draft": "siwe włosy, okulary, beżowa kurtka, biały kask",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_017",
+    "display_name": "Andrzej „Flota” Przewoźnik",
+    "first_name": "Andrzej",
+    "last_name": "Przewoźnik",
+    "nickname": "Flota",
+    "age_1998": 45,
+    "role": "właściciel firmy transportowej",
+    "goal": "ciągłość dostaw i pracy floty",
+    "appearance_draft": "zarost, brązowa skórzana kurtka, klucze, dokumenty",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_018",
+    "display_name": "Halina Smakowska",
+    "first_name": "Halina",
+    "last_name": "Smakowska",
+    "nickname": null,
+    "age_1998": 50,
+    "role": "hurtowniczka spożywcza",
+    "goal": "sprzedaż asortymentu",
+    "appearance_draft": "blond włosy, kwiecista bluzka, fartuch",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_019",
+    "display_name": "Ryszarda Rozgłos",
+    "first_name": "Ryszarda",
+    "last_name": "Rozgłos",
+    "nickname": null,
+    "age_1998": 34,
+    "role": "reporterka NTV",
+    "goal": "wiarygodne i ciekawe wiadomości",
+    "appearance_draft": "rude włosy, brązowa marynarka, mikrofon NTV",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_020",
+    "display_name": "Tadeusz „Wójt” Obiecała",
+    "first_name": "Tadeusz",
+    "last_name": "Obiecała",
+    "nickname": "Wójt",
+    "age_1998": 56,
+    "role": "wójt Niedorzecza",
+    "goal": "rozwój gminy",
+    "appearance_draft": "siwy wąs, granatowy garnitur, dokumenty",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_021",
+    "display_name": "Wiesław „Rzeczoznawca” Wyceniak",
+    "first_name": "Wiesław",
+    "last_name": "Wyceniak",
+    "nickname": "Rzeczoznawca",
+    "age_1998": 53,
+    "role": "rzeczoznawca ubezpieczeniowy",
+    "goal": "wycena szkód",
+    "appearance_draft": "beżowy płaszcz, aparat, miarka; twarz do poprawy według audytu",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "status": "named",
+    "name_approved": true,
+    "profile_status": "canonical_name_visual_reference_pending_import",
+    "scope": "stage1_roster"
+  },
+  {
+    "id": "NPC_022",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "goal": null,
+    "display_name": "Bogdan „Bodzio” Wróbel",
+    "first_name": "Bogdan",
+    "last_name": "Wróbel",
+    "nickname": "Bodzio",
+    "role": null,
+    "personality": "Lojalny, ambitny, sympatyczny, chaotyczny. Wiecznie wymyśla przedsięwzięcia i sposoby zwiększenia sprzedaży pozapaliwowej.",
+    "strength": "Pomysłowość biznesowa",
+    "weakness": "Chaos",
+    "age_1998": 39,
+    "ages_by_era": {
+      "1998": 39,
+      "2006": 47,
+      "2016": 57,
+      "2026": 67
     },
-    {
-        "id": "NPC_005",
-        "display_name": null,
-        "role": "kierowca dostaw",
-        "goal": "przewidywalność",
-        "strength": "komunikacja",
-        "weakness": "sztywny harmonogram",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
+    "appearance_draft": null,
+    "vehicle_draft": "Polonez Caro",
+    "catchphrase": null,
+    "name_approved": true,
+    "profile_status": "author_profile_visual_details_pending",
+    "status": "named",
+    "scope": "future_role_pending",
+    "career_path": null,
+    "legacy_catalog_id": "NPC_011"
+  },
+  {
+    "id": "NPC_023",
+    "relationship_initial": 0,
+    "relationship_range": [
+      -2,
+      2
+    ],
+    "memory_fact_ids": [],
+    "goal": null,
+    "display_name": "Zdzisław „Zdzichu” Kurek",
+    "first_name": "Zdzisław",
+    "last_name": "Kurek",
+    "nickname": "Zdzichu",
+    "role": null,
+    "personality": "Doświadczony, uparty, oszczędny, konserwatywny. Stara szkoła prowadzenia stacji.",
+    "strength": "Doświadczenie, oszczędność",
+    "weakness": "Przeciwnik zbędnej informatyzacji i modernizacji",
+    "age_1998": 54,
+    "ages_by_era": {
+      "1998": 54,
+      "2006": 62,
+      "2016": 72,
+      "2026": 82
     },
-    {
-        "id": "NPC_006",
-        "display_name": null,
-        "role": "konkurentka",
-        "goal": "utrzymanie rodzinnego biznesu",
-        "strength": "negocjacje",
-        "weakness": "duma",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
-    },
-    {
-        "id": "NPC_007",
-        "display_name": null,
-        "role": "opiekunka bankowa",
-        "goal": "wiarygodny plan",
-        "strength": "klarowne wymagania",
-        "weakness": "ostrożność",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
-    },
-    {
-        "id": "NPC_008",
-        "display_name": null,
-        "role": "pracownik zmiany",
-        "goal": "przewidywalny grafik",
-        "strength": "solidność",
-        "weakness": "nie godzi się na nadgodziny",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
-    },
-    {
-        "id": "NPC_009",
-        "display_name": null,
-        "role": "lokalny reporter / później twórca internetowy",
-        "goal": "ciekawa historia",
-        "strength": "zasięg",
-        "weakness": "nieprzewidywalny efekt",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
-    },
-    {
-        "id": "NPC_010",
-        "display_name": null,
-        "role": "działaczka lokalna",
-        "goal": "dostępność usług",
-        "strength": "znajomość gminy",
-        "weakness": "stanowczość",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "status": "awaiting_user_name"
-    },
-    {
-        "id": "NPC_011",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "goal": null,
-        "display_name": "Bogdan „Bodzio” Wróbel",
-        "first_name": "Bogdan",
-        "last_name": "Wróbel",
-        "nickname": "Bodzio",
-        "role": null,
-        "personality": "Lojalny, ambitny, sympatyczny, chaotyczny. Wiecznie wymyśla przedsięwzięcia i sposoby zwiększenia sprzedaży pozapaliwowej.",
-        "strength": "Pomysłowość biznesowa",
-        "weakness": "Chaos",
-        "age_1998": 39,
-        "ages_by_era": {
-            "1998": 39,
-            "2006": 47,
-            "2016": 57,
-            "2026": 67
-        },
-        "appearance_draft": null,
-        "vehicle_draft": "Polonez Caro",
-        "catchphrase": null,
-        "name_approved": true,
-        "profile_status": "author_profile_visual_details_pending",
-        "status": "named",
-        "scope": "future_role_pending",
-        "career_path": null
-    },
-    {
-        "id": "NPC_012",
-        "relationship_initial": 0,
-        "relationship_range": [
-            -2,
-            2
-        ],
-        "memory_fact_ids": [],
-        "goal": null,
-        "display_name": "Zdzisław „Zdzichu” Kurek",
-        "first_name": "Zdzisław",
-        "last_name": "Kurek",
-        "nickname": "Zdzichu",
-        "role": null,
-        "personality": "Doświadczony, uparty, oszczędny, konserwatywny. Stara szkoła prowadzenia stacji.",
-        "strength": "Doświadczenie, oszczędność",
-        "weakness": "Przeciwnik zbędnej informatyzacji i modernizacji",
-        "age_1998": 54,
-        "ages_by_era": {
-            "1998": 54,
-            "2006": 62,
-            "2016": 72,
-            "2026": 82
-        },
-        "appearance_draft": null,
-        "vehicle_draft": "Volkswagen Passat B3",
-        "catchphrase": null,
-        "name_approved": true,
-        "profile_status": "author_profile_visual_details_pending",
-        "status": "named",
-        "scope": "future_role_pending",
-        "career_path": null
-    }
+    "appearance_draft": null,
+    "vehicle_draft": "Volkswagen Passat B3",
+    "catchphrase": null,
+    "name_approved": true,
+    "profile_status": "author_profile_visual_details_pending",
+    "status": "named",
+    "scope": "future_role_pending",
+    "career_path": null,
+    "legacy_catalog_id": "NPC_012"
+  }
 ]
 ;
 },
