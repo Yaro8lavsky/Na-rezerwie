@@ -1,0 +1,3 @@
+# NR-014 — calendar episodes / 0.3.32
+
+New 365-day campaigns only. Old saves retain legacy rules; historical annual test fixtures explicitly use seasonal:false. Five fixed fictional calendar episodes, days 181, 222, 263, 322, 344. Region-wide PB95/ON/shop traffic, local main-station choices with paid demand or throughput effects, separate from technical outages. Rival replay includes historical factors. Central procurement targets account for upcoming seasonal peaks. Seasonal reviews show actual main-site retail volume and total company after-tax operating result (not causal campaign ROI). Existing inventory and expense ledger. No claim of historical weather or demand. Next: richer late-year branching negotiations and real browser playtest.
