@@ -65,7 +65,7 @@ const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
 const rivalBusiness=require('./rival-business');
-exports.VERSION = '0.3.32';
+exports.VERSION = '0.3.33';
 const seasonal=require('./seasonal');
 exports.seasonalStatus=seasonal.status;
 exports.procurementStatus=procurementStatus;
@@ -328,7 +328,7 @@ function openOpportunities(s) { for (const o of s.opportunities.offers)
     if (o.status === 'OPEN' && o.expires < s.day) {
         o.status = 'EXPIRED';
         marketFact(s, 'offer_expired', o, 0);
-    } for (const u of s.opportunities.upgrades)
+    } else if(o.status==='OPEN'&&o.bargain&&opportunities_1.rivalBuys(s.seed,o,s.day)){o.status='RIVAL_SOLD';o.bargain.lostDay=s.day;marketFact(s,'offer_rival_bought',o,o.price);o.bargain.lostFact=s.facts.at(-1).id;} for (const u of s.opportunities.upgrades)
     if (!u.installed && u.dueDay <= s.day) {
         u.installed = true;
         if (u.kind === 'DISPENSER') {
@@ -339,6 +339,7 @@ function openOpportunities(s) { for (const o of s.opportunities.offers)
     } for (const o of (0, opportunities_1.newOffers)(s.seed, s.day)) {
     if (o.kind === 'FUEL')
         o.price = ratio(s.market[P[0]].unitCost, 88 + (0, opportunities_1.roll)(s.seed, s.day, 13, 9), 100) * 1000;
+    if(s.opportunities.bargaining===1&&opportunities_1.featured(o.created)){o.bargain={ask:o.price,response:null,lostDay:null,lostFact:null,purchase:null};marketFact(s,'offer_featured',o,o.price);o.bargain.offerFact=s.facts.at(-1).id;}
     s.opportunities.offers.push(o);
 } }
 function marketAction(s, a) {
@@ -357,6 +358,7 @@ function marketAction(s, a) {
     }
     if (a.type === 'offer_negotiate') {
         need(!o.negotiated, 'Negocjacje już zakończone');
+        if(o.bargain){const pct=a.discount??5;need([5,10,15].includes(pct),'Dopuszczalna kontroferta: 5, 10 lub 15%');const r=opportunities_1.respond(s.seed,o,pct);o.negotiated=true;o.price=r.price;if(r.outcome==='WITHDRAWN')o.status='WITHDRAWN';marketFact(s,r.outcome==='WITHDRAWN'?'offer_withdrawn':'offer_negotiated',o,o.bargain.ask-r.price);const f=s.facts.at(-1);f.detail.bargain={pct,...r};o.bargain.response={day:s.day,pct,...r,factId:f.id};return;}
         const pct = clamp(3 + (0, opportunities_1.roll)(s.seed, o.created, 20 + ['DISPENSER', 'SHELVES', 'FUEL'].indexOf(o.kind), 9) + s.relations.NPC_001, 0, 20);
         const old = o.price;
         o.negotiated = true;
@@ -370,7 +372,9 @@ function marketAction(s, a) {
         marketFact(s, 'offer_negotiated', o, old - o.price);
         return;
     }
+    const purchaseStart=s.ledger.length;
     if (o.kind === 'FUEL') {
+        if(o.bargain)need(s.day<s.progression.horizon&&!s.payableDue&&s.cash-o.price>=cashRisk(s).totalDue+300000,'Ochrona rezerwy lub termin dostawy');
         order(s, P[0], 1000, 10000, 0, o.price / 1000);
         marketFact(s, 'offer_bought', o, o.price);
     }
@@ -388,8 +392,9 @@ function marketAction(s, a) {
         marketFact(s, 'offer_bought', o, cost + repair, o.quality);
     }
     o.status = 'BOUGHT';
+    if(o.bargain)o.bargain.purchase={day:s.day,seq:purchaseStart+1,factId:s.facts.at(-1).id};
 }
-function listOffers(s) { validate(s); return s.opportunities.offers.filter(o => o.status === 'OPEN' && o.expires >= s.day && s.phase === 'DECISION').map(o => ({ id: o.id, kind: o.kind, label: opportunities_1.labels[o.kind], expires: o.expires, price: o.price, negotiated: o.negotiated, inspected: o.inspected, riskReserve: o.kind === 'DISPENSER' && !o.inspected ? 120000 : 0, quality: o.inspected || o.kind !== 'DISPENSER' ? o.quality : null, repairCost: o.inspected || o.kind !== 'DISPENSER' ? o.repairCost : null, available: s.phase === 'DECISION' && s.cash >= o.price + (o.kind === 'DISPENSER' ? (o.inspected ? o.repairCost : 120000) : 0) && (o.kind === 'FUEL' ? freeCapacity(s, P[0]) >= 1000 : !s.opportunities.upgrades.some(u => u.kind === o.kind)) })); }
+function listOffers(s) { validate(s); return s.opportunities.offers.filter(o => o.status === 'OPEN' && o.expires >= s.day && s.phase === 'DECISION').map(o => ({ id: o.id, kind: o.kind, label: opportunities_1.labels[o.kind], expires: o.expires, price: o.price, bargain:o.bargain?{ask:o.bargain.ask,response:o.bargain.response?structuredClone(o.bargain.response):null}:null, featured:!!o.bargain, created:o.created, negotiated: o.negotiated, inspected: o.inspected, riskReserve: o.kind === 'DISPENSER' && !o.inspected ? 120000 : 0, quality: o.inspected || o.kind !== 'DISPENSER' ? o.quality : null, repairCost: o.inspected || o.kind !== 'DISPENSER' ? o.repairCost : null, available: s.phase === 'DECISION' && s.cash >= o.price + (o.kind === 'DISPENSER' ? (o.inspected ? o.repairCost : 120000) : 0) && (o.kind === 'FUEL' ? freeCapacity(s, P[0]) >= 1000&&(!o.bargain||s.day<s.progression.horizon&&!s.payableDue&&s.cash-o.price>=cashRisk(s).totalDue+300000) : !s.payableDue&&!s.opportunities.upgrades.some(u => u.kind === o.kind)) })); }
 function storyFact(s,type,detail,witnesses){fact(s,type);const f=s.facts.at(-1);f.story=detail;f.visibility='private';f.actorIds=[...witnesses];f.witnessIds=[...witnesses];return f.id;}
 function localPrice(s,stationId,p){const m=s.network.localMargins?.[stationId]?.[p];return m===undefined?s.market[p].price:Math.max(1,s.market[p].unitCost+m+s.market[p].adjust);}
 function stationRegister(s){const r=director.regionalStatus(s),b=s.network.branch,rows=s.dailyReports.slice(-14),items=[{id:'STATION_001',active:true,stock:s.stock,orders:s.pendingOrders,reportKey:null},...(b?[{id:L.stationId,active:branchActive(s),stock:b.stock,orders:b.orders,reportKey:'branch'}]:[]),...(r?.route==='BUY'?[{id:'STATION_003',active:r.active,closed:!!r.exitDay,stock:r.stock,orders:r.orders.filter(o=>o.delivered===null),reportKey:'regional'}]:[])];return items.map(x=>{const reports=x.reportKey?rows.map(r=>r[x.reportKey]).filter(Boolean):rows.map(r=>({sales:r.sales,contribution:sum(P.map(p=>r.sales[p].revenue-r.sales[p].cogs))-O.fixed_per_day-(r.payroll-(r.branch?.payroll??0)-(r.regional?.payroll??0))}));return {id:x.id,active:x.active,closed:!!x.closed,prices:Object.fromEntries(P.slice(0,2).map(p=>[p,localPrice(s,x.id,p)])),margins:{...(s.network.localMargins?.[x.id]??{})},stock:structuredClone(x.stock),incoming:Object.fromEntries(P.slice(0,2).map(p=>[p,sum(x.orders.filter(o=>o.productId===p).map(o=>o.quantity))])),days:reports.length,litres:sum(reports.map(r=>sum(P.slice(0,2).map(p=>r.sales[p].sold)))),contribution:sum(reports.map(r=>r.contribution))};});}
@@ -429,7 +434,7 @@ function open(s) { gastro.open(s);recovery.open(s,recoveryHooks(s));director.ope
     price(s, p);
 } s.network.rival = rivalBusiness.prices(s.seed,s.day,fuelValues(s,'unitCost'),s.day===1?null:s.network.rival,s.network.rivalBusiness);const rb=s.network.rivalBusiness,rm=rivalBusiness.strategy(s.seed,s.day,rb);if(rm==='WAR'&&rb.history.at(-1)?.mode!=='WAR')fact(s,'rival_price_war');director.warOpen(s,storyHooks(s),rm); openOpportunities(s); runAuto(s); director.damageOpen(s,storyHooks(s)); openBranch(s);director.regionalRestock(s,storyHooks(s),cashRisk(s).totalDue); select(s); }
 function liquidation(s) { return director.regionalValue(s) + director.infraValue(s) + director.logisticsValue(s) + branchValue(s) + gastro.value(s) + s.cash + ratio(director.status(s).unpaid+director.tenderUnpaid(s),8500,10000) + ratio(sum(P.map(p => s.stock[p].totalCost)) + sum(s.pendingOrders.map(o => o.paidCost)), 8500, 10000) + round(BigInt(s.assets.equipmentValue) * 6500n * BigInt(s.condition), 1000000n) - s.debt - director.termBalance(s) - s.payableDue; }
-function createGame(seed = 1,horizon=config.campaign.days,options={}) { integer(seed, 0, 0xffffffff); const i = config.initial; const s = { director:director.init(1,'DECISION'),network: { rival: net.rivalDay(seed, 1, { PRODUCT_001: pc(P[0]).initial_cost, PRODUCT_002: pc(P[1]).initial_cost }, null, { PRODUCT_001: 20, PRODUCT_002: 20 }), branch: null }, technical: tech.initTechnical(i.condition), opportunities: { offers: [], upgrades: [] }, schemaVersion: 1, rulesVersion: exports.VERSION, contentVersion: '0.2', campaignId: 'ERA_01', seed, rng: { market: (seed ^ 0x9E3779B9) >>> 0, demand: (seed ^ 0x85EBCA6B) >>> 0, event: (seed ^ 0xC2B2AE35) >>> 0 }, day: 1, phase: 'DECISION', cash: i.cash, debt: i.debt, creditLimit: i.credit_limit, payableDue: 0, condition: i.condition, reputation: i.reputation, morale: i.morale, staff: i.staff, relations: { ...i.relations }, stationId: 'STATION_001', stock: map(p => ({ quantity: pc(p).initial_quantity, totalCost: mul(pc(p).initial_quantity, pc(p).initial_cost) })), market: map(p => ({ unitCost: pc(p).initial_cost, price: pc(p).retail_reference, margin: pc(p).margin_choices[1], adjust: 0 })), pendingOrders: [], assets: { equipmentValue: i.owned_equipment_value, coffee: false, coffeeDue: null }, repairQueue: [], modifiers: [], eventQueue: [], pendingEvent: null, cooldowns: {}, facts: [], ledger: [], dailyReports: [], actionSeq: 0, fuel_blocked: false, maintenanceDay: 0, storyIncomeToday:0, expensesToday: 0 }; s.recovery=recovery.init(s);s.progression=progression.init(horizon);seasonal.init(s,options.seasonal!==false);s.gastro=gastro.init();s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);open(s); validate(s); return s; }
+function createGame(seed = 1,horizon=config.campaign.days,options={}) { integer(seed, 0, 0xffffffff); const i = config.initial; const s = { director:director.init(1,'DECISION'),network: { rival: net.rivalDay(seed, 1, { PRODUCT_001: pc(P[0]).initial_cost, PRODUCT_002: pc(P[1]).initial_cost }, null, { PRODUCT_001: 20, PRODUCT_002: 20 }), branch: null }, technical: tech.initTechnical(i.condition), opportunities: { offers: [], upgrades: [] }, schemaVersion: 1, rulesVersion: exports.VERSION, contentVersion: '0.2', campaignId: 'ERA_01', seed, rng: { market: (seed ^ 0x9E3779B9) >>> 0, demand: (seed ^ 0x85EBCA6B) >>> 0, event: (seed ^ 0xC2B2AE35) >>> 0 }, day: 1, phase: 'DECISION', cash: i.cash, debt: i.debt, creditLimit: i.credit_limit, payableDue: 0, condition: i.condition, reputation: i.reputation, morale: i.morale, staff: i.staff, relations: { ...i.relations }, stationId: 'STATION_001', stock: map(p => ({ quantity: pc(p).initial_quantity, totalCost: mul(pc(p).initial_quantity, pc(p).initial_cost) })), market: map(p => ({ unitCost: pc(p).initial_cost, price: pc(p).retail_reference, margin: pc(p).margin_choices[1], adjust: 0 })), pendingOrders: [], assets: { equipmentValue: i.owned_equipment_value, coffee: false, coffeeDue: null }, repairQueue: [], modifiers: [], eventQueue: [], pendingEvent: null, cooldowns: {}, facts: [], ledger: [], dailyReports: [], actionSeq: 0, fuel_blocked: false, maintenanceDay: 0, storyIncomeToday:0, expensesToday: 0 }; s.recovery=recovery.init(s);s.progression=progression.init(horizon);seasonal.init(s,options.seasonal!==false);if(s.seasonal&&options.bargaining!==false)s.opportunities.bargaining=1;s.gastro=gastro.init();s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);open(s); validate(s); return s; }
 function takeStock(q, sold) { integer(sold, 0, q.quantity); if (!sold)
     return 0; const cost = sold === q.quantity ? q.totalCost : ratio(q.totalCost, sold, q.quantity); q.quantity -= sold; q.totalCost -= cost; return cost; }
 function allocate(a, b, limit) { const t = a + b; if (t <= limit)
@@ -636,8 +641,9 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20','0.3.21','0.3.22','0.3.23','0.3.24','0.3.25','0.3.26','0.3.27','0.3.28','0.3.29','0.3.30','0.3.31'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(60);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
-function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20','0.3.21','0.3.22','0.3.23','0.3.24','0.3.25','0.3.26','0.3.27','0.3.28','0.3.29','0.3.30','0.3.31','0.3.32'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(60);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function validateBargain(s,o){const b=o.bargain;if(!b){need(o.status!=='RIVAL_SOLD','Brak historii rywala');return;}const f=s.facts[b.offerFact-1];need(s.opportunities.bargaining===1&&s.seasonal&&opportunities_1.featured(o.created)&&Number.isSafeInteger(b.ask)&&b.ask>0&&f?.type==='offer_featured'&&f.day===o.created&&f.detail?.offerId===o.id&&f.detail.amount===b.ask,'Oferta wyróżniona');if(o.kind!=='FUEL')need(b.ask===opportunities_1.newOffers(s.seed,o.created).find(x=>x.kind===o.kind).price,'Cena wyjściowa');else need(b.ask%1000===0,'Cena paliwa');const r=b.response;if(r){const expected=opportunities_1.respond(s.seed,o,r.pct),ff=s.facts[r.factId-1];need([5,10,15].includes(r.pct)&&r.day>=o.created&&r.day<=o.expires&&r.day<=s.day&&r.outcome===expected.outcome&&r.price===expected.price&&o.price===r.price&&o.negotiated&&ff?.type===(r.outcome==='WITHDRAWN'?'offer_withdrawn':'offer_negotiated')&&ff.day===r.day&&ff.detail?.offerId===o.id&&ff.detail.amount===b.ask-r.price&&JSON.stringify(ff.detail.bargain)===JSON.stringify({pct:r.pct,...expected}),'Kontroferta');need((r.outcome==='WITHDRAWN')===(o.status==='WITHDRAWN'),'Odpowiedź sprzedawcy');}else need(!o.negotiated&&o.price===b.ask&&o.status!=='WITHDRAWN','Cena bez negocjacji');if(o.status==='RIVAL_SOLD'){const ff=s.facts[b.lostFact-1];need(b.lostDay<=s.day&&opportunities_1.rivalBuys(s.seed,o,b.lostDay)&&(!r||r.day<b.lostDay)&&ff?.type==='offer_rival_bought'&&ff.day===b.lostDay&&ff.detail?.offerId===o.id&&ff.detail.amount===o.price,'Zakup przez rywala');}else need(b.lostDay===null&&b.lostFact===null,'Nieaktualna sprzedaż rywala');if(o.status==='BOUGHT'){const p=b.purchase,l=s.ledger[p?.seq-1],ff=s.facts[p?.factId-1];need(p&&p.day>=o.created&&p.day<=o.expires&&p.day<=s.day&&(!r||r.day<=p.day)&&l?.type===(o.kind==='FUEL'?'order_prepayment':'capex')&&l.day===p.day&&l.amount===o.price&&l.cashDelta===-o.price&&ff?.type==='offer_bought'&&ff.day===p.day&&ff.detail?.offerId===o.id&&ff.detail.amount===o.price+(o.kind==='FUEL'?0:o.repairCost),'Zakup wynegocjowany');}else need(b.purchase===null,'Nieaktualny zakup');}
+function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); need(s.opportunities.bargaining===undefined||s.opportunities.bargaining===1&&s.seasonal&&s.progression.horizon===365,'Tryb negocjacji');const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);
     integer(o.created, 2, s.progression.horizon);
@@ -645,9 +651,10 @@ function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.oppo
     integer(o.price, 1);
     integer(o.quality, 45, 100);
     integer(o.repairCost);
-    need(typeof o.inspected === 'boolean' && typeof o.negotiated === 'boolean' && ['OPEN', 'BOUGHT', 'DECLINED', 'EXPIRED', 'WITHDRAWN'].includes(o.status), 'Stan oferty');
+    need(typeof o.inspected === 'boolean' && typeof o.negotiated === 'boolean' && ['OPEN', 'BOUGHT', 'DECLINED', 'EXPIRED', 'WITHDRAWN','RIVAL_SOLD'].includes(o.status), 'Stan oferty');
     need(o.kind !== 'FUEL' || o.price % 1000 === 0, 'Cena partii');
     need(o.repairCost === (o.quality < 75 ? (75 - o.quality) * 4000 : 0), 'Koszt naprawy');
+    validateBargain(s,o);
 } const kinds = new Set(); for (const u of s.opportunities.upgrades) {
     const o = s.opportunities.offers.find(x => x.id === u.offerId);
     need(o && o.status === 'BOUGHT' && o.kind === u.kind && !kinds.has(u.kind), 'Modernizacja');
