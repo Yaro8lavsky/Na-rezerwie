@@ -64,13 +64,14 @@ const director = require('./story-director');
 const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
-exports.VERSION = '0.3.10';
+exports.VERSION = '0.3.11';
 exports.gastroStatus=gastro.status;
 exports.progressionStatus=progressionStatus;
 exports.recoveryStatus=recovery.status;
 exports.currentRecovery=recovery.choice;
 exports.riskStatus=director.riskStatus;
 exports.currentStory = director.choice;
+exports.cashCaseStatus=director.cashCaseStatus;
 exports.storyStatus = director.status;
 exports.PRODUCTS = ['PRODUCT_001', 'PRODUCT_002', 'PRODUCT_003'];
 const P = exports.PRODUCTS;
@@ -512,7 +513,7 @@ function currentEvent(s) { if (!s.pendingEvent)
 function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exports.VERSION && s.contentVersion === '0.2' && s.campaignId === 'ERA_01' && s.stationId === 'STATION_001', 'Wersja zapisu lub kampania'); validateOpportunities(s); validateTechnical(s); validateNetwork(s);director.validate(s);recovery.validate(s);progression.validate(s);gastro.validate(s); integer(s.seed, 0, 0xffffffff); for (const k of ['market', 'demand', 'event'])
     integer(s.rng[k], 0, 0xffffffff); integer(s.day, 1, s.progression.horizon+1); need(['DECISION', 'FINISHED', 'INSOLVENT'].includes(s.phase), 'Faza'); integer(s.cash); integer(s.debt, 0, s.creditLimit); need(s.creditLimit === config.initial.credit_limit, 'Limit'); integer(s.payableDue); need(s.phase === 'INSOLVENT' ? s.payableDue > 0 && s.cash === 0 : s.phase==='FINISHED'?s.payableDue===0:true, 'Wypłacalność'); need(s.phase === 'FINISHED' ? s.day === s.progression.horizon+1 : s.phase === 'DECISION' ? s.day <= s.progression.horizon : true, 'Dzień'); for (const k of ['condition', 'reputation', 'morale'])
     integer(s[k], 0, 100); integer(s.staff, 2, 6); for (const k of ['NPC_001', 'NPC_002', 'NPC_003'])
-    integer(s.relations[k], -10, 10); integer(s.actionSeq); integer(s.expensesToday);integer(s.storyIncomeToday);need(s.storyIncomeToday===sum(s.ledger.filter(l=>l.type==='risk_return'&&l.day===s.day).map(l=>l.amount)),'Przychód pozaoperacyjny'); integer(s.maintenanceDay, 0, s.day); need(typeof s.fuel_blocked === 'boolean', 'Blokada'); need(Array.isArray(s.pendingOrders) && Array.isArray(s.ledger) && Array.isArray(s.dailyReports) && Array.isArray(s.facts) && Array.isArray(s.repairQueue) && Array.isArray(s.modifiers) && Array.isArray(s.eventQueue), 'Kolejki'); for (const p of P) {
+    integer(s.relations[k], -10, 10); integer(s.actionSeq); integer(s.expensesToday);integer(s.storyIncomeToday);need(s.storyIncomeToday===sum(s.ledger.filter(l=>['risk_return','cash_shortage_return'].includes(l.type)&&l.day===s.day).map(l=>l.amount)),'Przychód pozaoperacyjny'); integer(s.maintenanceDay, 0, s.day); need(typeof s.fuel_blocked === 'boolean', 'Blokada'); need(Array.isArray(s.pendingOrders) && Array.isArray(s.ledger) && Array.isArray(s.dailyReports) && Array.isArray(s.facts) && Array.isArray(s.repairQueue) && Array.isArray(s.modifiers) && Array.isArray(s.eventQueue), 'Kolejki'); for (const p of P) {
     const q = s.stock[p], m = s.market[p];
     integer(q.quantity, 0, capacity(s, p));
     integer(q.totalCost);
@@ -582,7 +583,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);

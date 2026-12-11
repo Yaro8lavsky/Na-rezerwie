@@ -17,3 +17,6 @@ Implemented 8 town destinations routed to existing panels; NTV page uses a stric
 
 ## Station Life slice
 See docs/NR-011B-Station-Life.md. Optional separate coffee/hotdog sales, equipment and stock, expiry and shared throughput. Supplier negotiation, distinct drinks/snacks, ARC_004/007/006 story integration pending. Binary asset upload still pending.
+
+## ARC_006
+Implemented branching cash discrepancy and optional training using existing ledger and story director. See docs/NR-011B-Cash-Case.md. Next: ARC_007 linked to actual gastro demand and weekend outcomes, supplier negotiations, ARC_014 follow-up. Assets remain local.
