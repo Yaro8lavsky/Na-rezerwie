@@ -1,6 +1,6 @@
 "use strict";
 // ARC_009: fictional bypass, common calendar, no free money.
-const ID="ARC_009",ANNOUNCE=46,OPEN=52,REVIEW=59,FEE=18000,W=["NPC_018","NPC_002"],P=["PRODUCT_001","PRODUCT_002"];
+const ID="ARC_009",ANNOUNCE=46,OPEN=52,REVIEW=59,FEE=18000,W=["NPC_020","NPC_002"],P=["PRODUCT_001","PRODUCT_002"];
 const need=(v,m)=>{if(!v)throw Error(m)},get=s=>s.director.instances.find(x=>x.arcId===ID),money=n=>(n/100).toFixed(2).replace(".",",")+" zł";
 function factor(s,site,day=s.day){const x=get(s);if(!x||day<OPEN)return 10000;return site==="branch"?11500:site==="rival"?9400:x.route==="SIGN"?9400:8800;}
 function modifiers(s,k){return k==="all_demand"&&get(s)&&s.day>=OPEN?[factor(s,"main")]:[]}
