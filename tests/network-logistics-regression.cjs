@@ -6,7 +6,7 @@ function run(html){
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]),w={};new Function("window","structuredClone",scripts[0])(w,x=>JSON.parse(JSON.stringify(x)));new Function("window",scripts[1])(w);
  const E=w.NR.engine,C=w.NR.config,stats=[];
  const root={innerHTML:"",addEventListener(){},querySelector(){return null}},doc={querySelector(){return root}},store={getItem(){return null},setItem(){}};const ui=new Function("window","document","localStorage",scripts[2].replace(/boot\(\);\s*$/,"")+";return {set(g){s=g},centralLogistics,orders}")(w,doc,store);
- for(const route of ["RENT","OWN"]){
+ for(const [route,reserve] of [["RENT",500000],["OWN",500000],["OWN",300000]]){
  let g=E.createGame(3,60);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});let toggled=false,branchTrip=0,mainTrip=0,reasons={};
  while(g.phase==="DECISION"){
  const ev=E.currentEvent(g);if(ev)g=E.apply(g,{type:"resolve",option:ev.options.find(o=>o.available).option});
@@ -15,7 +15,7 @@ function run(html){
  g=stock(g,E,C,true,g.day>=30?2:3);
  if(g.progression.act===2&&g.day<=58&&!g.network.branch){let q=E.networkStatus(g).lease;if(q.window&&!q.available&&q.requiredCash>g.cash){const amount=Math.ceil((q.requiredCash-g.cash)/100000)*100000;if(amount<=E.cashRisk(g).creditRemaining)g=E.apply(g,{type:"borrow",amount});q=E.networkStatus(g).lease;}if(q.available)g=E.apply(g,{type:"lease_station"});}
  const b=g.network.branch,q=E.logisticsStatus(g),p=E.PRODUCTS[1];
- if(b&&g.day>=b.openDay&&q?.route===route&&!toggled){g=E.apply(g,{type:"branch_fuel_policy",manual:true});toggled=true;}
+ if(b&&g.day>=b.openDay&&q?.route===route&&!toggled){g=E.apply(g,{type:"branch_fuel_policy",manual:true});if(reserve!==500000)g=E.apply(g,{type:"branch_reserve",reserve});toggled=true;}
  if(toggled){const plan=E.logisticsPlan(g);check(plan.length===4&&plan.every((r,i)=>!i||r.cover>=plan[i-1].cover),"priority order");ui.set(g);check(ui.centralLogistics().includes("Dyspozytornia ORBITY"),"dispatcher UI");
  const site=branchTrip<=mainTrip?"STATION_002":"STATION_001",offer=E.logisticsQuote(g,p,1000,site);
  if(!offer.available)reasons[offer.reason]=(reasons[offer.reason]??0)+1;
@@ -26,10 +26,10 @@ function run(html){
  }
  g=E.apply(g,{type:"close"});check(E.save(g)===E.save(E.load(E.save(g))),"roundtrip "+g.day);
  }
- const q=E.logisticsStatus(g);check(g.phase==="FINISHED","survival "+route);if(route==="RENT"){check(toggled&&branchTrip>0&&mainTrip>0,"two sites "+route);check(q.byStation.every(r=>r.litres>0),"both delivered");}
+ const q=E.logisticsStatus(g);check(g.phase==="FINISHED","survival "+route);check(q.route===route,"selected route");if(route==="OWN"&&reserve===500000)check(branchTrip===0&&mainTrip===0&&reasons["Ochrona rezerwy oddziału i płatności"]>0,"capital constraint");else{check(toggled&&branchTrip>0&&mainTrip>0,"two sites "+route);check(q.byStation.every(r=>r.litres>0),"both delivered");}
  check(q.trips.every(t=>{if(t.delivered===null)return true;return g.ledger[t.transferSeq-1].type===(t.stationId==="STATION_002"?"branch_delivery_transfer":"delivery_transfer")}),"correct ledger");
  if(branchTrip){let tamper=JSON.parse(E.save(g)),x=tamper.director.instances.find(x=>x.arcId==="ARC_010"),t=x.trips.find(t=>t.stationId==="STATION_002");t.stationId="STATION_001";let threw=false;try{E.save(tamper)}catch{threw=true}check(threw,"reject altered destination");}
- stats.push({route,actual:q.route,days:g.dailyReports.length,branchTrip,mainTrip,byStation:q.byStation,phase:g.phase,cash:g.cash,branch:!!g.network.branch,reasons});
+ stats.push({route,reserve,actual:q.route,days:g.dailyReports.length,branchTrip,mainTrip,byStation:q.byStation,phase:g.phase,cash:g.cash,branch:!!g.network.branch,reasons});
  }
  return stats;
 }
