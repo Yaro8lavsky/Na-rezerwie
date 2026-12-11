@@ -9,7 +9,7 @@ function repair(s,x){const order=s.facts.find(f=>f.id>x.damageFact&&f.type==="te
 function pay(s,x,h,pct){x.paid=Math.floor(x.cost*pct/100);x.finalRate=pct;h.income("damage_indemnity",x.paid);h.emit("damage_paid",{instanceId:x.id,amount:x.paid,rate:pct},W);x.stage="DONE";x.due=null;}
 function open(s,h){
  let x=get(s);
- if(!x&&eligible(s.seed)&&s.progression.horizon===60&&s.day>=dateFor(s.seed)&&s.day<=41){
+ if(!x&&eligible(s.seed)&&s.progression.horizon>=60&&s.day>=dateFor(s.seed)&&s.day<=41){
   const d=s.technical.devices.filter(d=>d.kind==="DISPENSER"&&tech.operational(d,s.day)).sort((a,b)=>a.id.localeCompare(b.id))[0];
   if(d){const damageFact=h.damage(d.id);x={id:ID+":1",arcId:ID,started:s.day,deviceId:d.id,damageFact,stage:"OFFER",due:s.day,route:null,history:[],orderFact:null,doneFact:null,cost:0,rate:null,finalRate:null,paid:0};s.director.instances.push(x);}
  }
@@ -45,7 +45,7 @@ function status(s){const x=get(s);if(!x)return null;const {order,done}=repair(s,
 function validate(s){
  const x=get(s),rows=t=>s.ledger.filter(l=>l.type===t),damage=s.facts.filter(f=>f.type==="collision_damage");
  if(!x){need(!damage.length&&!rows("damage_indemnity").length&&!rows("damage_appeal").length,"Szkoda bez sprawy");return;}
- need(x.id===ID+":1"&&eligible(s.seed)&&s.progression.horizon===60&&Number.isSafeInteger(x.started)&&x.started>=dateFor(s.seed)&&x.started<=Math.min(41,s.day)&&["OFFER","WAIT","ASSESS","APPEAL","RESULT","DONE"].includes(x.stage),"Stan szkody");
+ need(x.id===ID+":1"&&eligible(s.seed)&&s.progression.horizon>=60&&Number.isSafeInteger(x.started)&&x.started>=dateFor(s.seed)&&x.started<=Math.min(41,s.day)&&["OFFER","WAIT","ASSESS","APPEAL","RESULT","DONE"].includes(x.stage),"Stan szkody");
  const df=s.facts[x.damageFact-1];need(damage.length===1&&df?.type==="collision_damage"&&df.day===x.started&&df.device?.deviceId===x.deviceId&&df.device.condition<=44&&s.technical.devices.some(d=>d.id===x.deviceId&&d.kind==="DISPENSER"),"Fakt kolizji");
  need(Array.isArray(x.history)&&x.history.length<=3&&x.history.every((q,i)=>{const f=s.facts[q.factId-1];return q.stage===["OFFER","ASSESS","RESULT"][i]&&q.day>=x.started&&q.day<=s.day&&(!i||q.day>=x.history[i-1].day)&&f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===q.stage&&f.story?.option===q.option&&f.day===q.day;}),"Historia szkody");
  const [first,second,third]=x.history;need(x.route===(first?.option??null)&&[null,"CLAIM","DECLINE"].includes(x.route)&&(!second||["ACCEPT","APPEAL"].includes(second.option))&&(!third||third.option==="COMPLETE"),"Ścieżka szkody");

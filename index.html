@@ -280,7 +280,7 @@ module.exports={
     "campaign": {
         "era_id": "ERA_01",
         "start_date": "1998-02-01",
-        "days": 60,
+        "days": 90,
         "station_id": "STATION_001",
         "location_id": "LOC_013",
         "company_id": "COMPANY_001"
@@ -369,7 +369,9 @@ module.exports={
             15,
             30,
             45,
-            60
+            60,
+            75,
+            90
         ],
         "principal_installment": 200000,
         "wear_interval_days": 2
@@ -3219,7 +3221,7 @@ const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
 const rivalBusiness=require('./rival-business');
-exports.VERSION = '0.3.21';
+exports.VERSION = '0.3.22';
 exports.logisticsStatus=director.logisticsStatus;
 exports.logisticsQuote=logisticsQuote;
 exports.logisticsPlan=logisticsPlan;
@@ -3765,7 +3767,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20','0.3.21'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(60);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);
@@ -4342,14 +4344,18 @@ module.exports={init,status,choice,act,open,close,validate,mobility,finish};
 // First-act progression. Pilot horizon is independent of economic chapter.
 // The 30-day horizon remains only for historical regression scenarios.
 const need=(v,m)=>{if(!v)throw Error(m)};
-function init(horizon){need([30,60].includes(horizon),"Horyzont kampanii");return {version:1,horizon,act:0,unlocks:[]};}
+function init(horizon){need([30,60,90].includes(horizon),"Horyzont kampanii");return {version:1,horizon,act:0,unlocks:[]};}
 function metrics(s,operating,nextPrincipal){const rows=s.dailyReports.slice(-14),profit=rows.reduce((n,r)=>n+r.profit-(r.otherIncome??0),0),positive=rows.filter(r=>r.profit-(r.otherIncome??0)>0).length,active=rows.filter(r=>r.sales.PRODUCT_001.sold+r.sales.PRODUCT_002.sold+(r.fleet?.sold??0)>0).length,reserve=7*operating+nextPrincipal;
 return {days:s.dailyReports.length,profit,positive,active,reserve,cash:s.cash,arrears:s.payableDue,checks:{days:s.dailyReports.length>=30,profit:rows.length===14&&profit>0,positive:positive>=7,active:active>=10,reserve:s.cash>=reserve,arrears:s.payableDue===0}};}
-function status(s,operating,nextPrincipal){const m=metrics(s,operating,nextPrincipal),p=s.progression;return {...m,act:p.act,horizon:p.horizon,unlockedAt:p.unlocks.find(x=>x.act===2)?.day??null,ready:Object.values(m.checks).every(Boolean),label:["Prolog","Na ostatnich oparach","Drugi szyld"][p.act]};}
+// Chapter III: prove reliable supply, not just asset purchase. Wholesale is a valid route.
+function capacityMetrics(s,day){const rows=s.dailyReports.filter(r=>r.day<=day).slice(-14),p=["PRODUCT_001","PRODUCT_002"],sum=fn=>rows.reduce((n,r)=>n+fn(r),0),fuel=(r,k)=>p.reduce((n,id)=>n+r.sales[id][k]+(r.branch?.sales[id][k]??0),0),demand=sum(r=>fuel(r,"demand")+(r.fleet?.target??0)),sold=sum(r=>fuel(r,"sold")+(r.fleet?.sold??0)),coverage=demand?Math.floor(sold*10000/demand):0,branchDays=rows.filter(r=>r.branch).length,branchProfit=sum(r=>r.branch?.contribution??0),trips=(s.director.instances.find(x=>x.arcId==="ARC_010")?.trips??[]).filter(t=>t.delivered!==null&&t.delivered<=day),delivered=trips.reduce((n,t)=>n+t.quantity,0),fleet=s.dailyReports.filter(r=>r.day<=day&&r.fleet).reduce((a,r)=>a+r.fleet.sold,0),ways={branch:branchDays>=7&&branchProfit>0,transport:trips.length>=3,contract:fleet>=2000,wholesale:coverage>=9000};return {demand,sold,coverage,branchDays,branchProfit,trips:trips.length,delivered,fleet,ways};}
+function thirdMetrics(s,m,day=m.days){const c=capacityMetrics(s,day);return {...c,checks:{days:m.days>=60,profit:m.checks.profit,positive:m.checks.positive,active:m.checks.active,reserve:m.checks.reserve,arrears:m.checks.arrears,coverage:c.coverage>=8000,capability:Object.values(c.ways).some(Boolean)}};}
+function status(s,operating,nextPrincipal){const m=metrics(s,operating,nextPrincipal),p=s.progression;const third=p.horizon===90?thirdMetrics(s,m):null;return {...m,act:p.act,horizon:p.horizon,unlockedAt:p.unlocks.find(x=>x.act===2)?.day??null,thirdUnlockedAt:p.unlocks.find(x=>x.act===3)?.day??null,third,ready:Object.values(p.act>=2&&third?third.checks:m.checks).every(Boolean),label:["Prolog","Na ostatnich oparach","Drugi szyld","Na własnych kołach"][p.act]};}
 function evaluate(s,operating,nextPrincipal,emit){const p=s.progression,m=metrics(s,operating,nextPrincipal);if(p.act===0&&m.days>=3&&s.dailyReports.some(r=>r.revenue>0)&&s.facts.some(f=>f.type==="decision")){p.act=1;const factId=emit("chapter_unlocked",{act:1,completedDays:m.days},["NPC_001","NPC_002"]);p.unlocks.push({act:1,day:s.day,factId});}
-if(p.act===1&&Object.values(m.checks).every(Boolean)){p.act=2;const factId=emit("chapter_unlocked",{act:2,completedDays:m.days,metrics:m},["NPC_001","NPC_002"]);p.unlocks.push({act:2,day:s.day,factId});}}
-function validate(s){const p=s.progression;need(p&&p.version===1&&[30,60].includes(p.horizon)&&[0,1,2].includes(p.act)&&Array.isArray(p.unlocks)&&p.unlocks.length===p.act,"Progresja kampanii");let last=0;
-for(const [i,x] of p.unlocks.entries()){const f=s.facts[x.factId-1];need(x.act===i+1&&Number.isSafeInteger(x.day)&&x.day>=last&&x.day<=s.day&&f?.type==="chapter_unlocked"&&f.story?.act===x.act&&f.day===x.day,"Fakt awansu");need(f.story.completedDays>= (x.act===1?3:30),"Przedwczesny awans");if(x.act===2)need(Object.values(f.story.metrics.checks).every(Boolean),"Niespełniony warunek awansu");last=x.day;}}
+if(p.act===1&&Object.values(m.checks).every(Boolean)){p.act=2;const factId=emit("chapter_unlocked",{act:2,completedDays:m.days,metrics:m},["NPC_001","NPC_002"]);p.unlocks.push({act:2,day:s.day,factId});}
+if(p.act===2&&p.horizon===90&&s.day<p.horizon){const t=thirdMetrics(s,m);if(Object.values(t.checks).every(Boolean)){p.act=3;const factId=emit("chapter_unlocked",{act:3,completedDays:m.days,metrics:m,logistics:t},["NPC_011","NPC_002"]);p.unlocks.push({act:3,day:s.day,factId});}}}
+function validate(s){const p=s.progression;need(p&&p.version===1&&[30,60,90].includes(p.horizon)&&[0,1,2,3].includes(p.act)&&(p.act!==3||p.horizon===90)&&Array.isArray(p.unlocks)&&p.unlocks.length===p.act,"Progresja kampanii");let last=0;
+for(const [i,x] of p.unlocks.entries()){const f=s.facts[x.factId-1];need(x.act===i+1&&Number.isSafeInteger(x.day)&&x.day>=last&&x.day<=s.day&&f?.type==="chapter_unlocked"&&f.story?.act===x.act&&f.day===x.day,"Fakt awansu");need(f.story.completedDays>= (x.act===1?3:30),"Przedwczesny awans");if(x.act===2)need(Object.values(f.story.metrics.checks).every(Boolean),"Niespełniony warunek awansu");if(x.act===3){const m=f.story.metrics,t=f.story.logistics,row=s.dailyReports[x.day-1],rows=s.dailyReports.slice(Math.max(0,x.day-14),x.day);need(x.day>=60&&x.day<p.horizon&&f.story.completedDays===x.day&&m.days===x.day&&row&&m.cash===row.cash&&m.arrears===row.payableDue&&m.profit===rows.reduce((n,r)=>n+r.profit-(r.otherIncome??0),0)&&m.positive===rows.filter(r=>r.profit-(r.otherIncome??0)>0).length&&m.active===rows.filter(r=>r.sales.PRODUCT_001.sold+r.sales.PRODUCT_002.sold+(r.fleet?.sold??0)>0).length,"Dane awansu III");need(m.checks.profit===(m.profit>0)&&m.checks.positive===(m.positive>=7)&&m.checks.active===(m.active>=10)&&m.checks.reserve===(m.cash>=m.reserve)&&m.checks.arrears===(m.arrears===0),"Warunki finansowe III");need(JSON.stringify(t)===JSON.stringify(thirdMetrics(s,m,x.day))&&Object.values(t.checks).every(Boolean),"Warunki logistyczne III");}last=x.day;}}
 module.exports={init,status,evaluate,validate};
 },
 "src/news.js":function(module,exports,require){
@@ -4802,7 +4808,7 @@ function repair(s,x){const order=s.facts.find(f=>f.id>x.damageFact&&f.type==="te
 function pay(s,x,h,pct){x.paid=Math.floor(x.cost*pct/100);x.finalRate=pct;h.income("damage_indemnity",x.paid);h.emit("damage_paid",{instanceId:x.id,amount:x.paid,rate:pct},W);x.stage="DONE";x.due=null;}
 function open(s,h){
  let x=get(s);
- if(!x&&eligible(s.seed)&&s.progression.horizon===60&&s.day>=dateFor(s.seed)&&s.day<=41){
+ if(!x&&eligible(s.seed)&&s.progression.horizon>=60&&s.day>=dateFor(s.seed)&&s.day<=41){
   const d=s.technical.devices.filter(d=>d.kind==="DISPENSER"&&tech.operational(d,s.day)).sort((a,b)=>a.id.localeCompare(b.id))[0];
   if(d){const damageFact=h.damage(d.id);x={id:ID+":1",arcId:ID,started:s.day,deviceId:d.id,damageFact,stage:"OFFER",due:s.day,route:null,history:[],orderFact:null,doneFact:null,cost:0,rate:null,finalRate:null,paid:0};s.director.instances.push(x);}
  }
@@ -4838,7 +4844,7 @@ function status(s){const x=get(s);if(!x)return null;const {order,done}=repair(s,
 function validate(s){
  const x=get(s),rows=t=>s.ledger.filter(l=>l.type===t),damage=s.facts.filter(f=>f.type==="collision_damage");
  if(!x){need(!damage.length&&!rows("damage_indemnity").length&&!rows("damage_appeal").length,"Szkoda bez sprawy");return;}
- need(x.id===ID+":1"&&eligible(s.seed)&&s.progression.horizon===60&&Number.isSafeInteger(x.started)&&x.started>=dateFor(s.seed)&&x.started<=Math.min(41,s.day)&&["OFFER","WAIT","ASSESS","APPEAL","RESULT","DONE"].includes(x.stage),"Stan szkody");
+ need(x.id===ID+":1"&&eligible(s.seed)&&s.progression.horizon>=60&&Number.isSafeInteger(x.started)&&x.started>=dateFor(s.seed)&&x.started<=Math.min(41,s.day)&&["OFFER","WAIT","ASSESS","APPEAL","RESULT","DONE"].includes(x.stage),"Stan szkody");
  const df=s.facts[x.damageFact-1];need(damage.length===1&&df?.type==="collision_damage"&&df.day===x.started&&df.device?.deviceId===x.deviceId&&df.device.condition<=44&&s.technical.devices.some(d=>d.id===x.deviceId&&d.kind==="DISPENSER"),"Fakt kolizji");
  need(Array.isArray(x.history)&&x.history.length<=3&&x.history.every((q,i)=>{const f=s.facts[q.factId-1];return q.stage===["OFFER","ASSESS","RESULT"][i]&&q.day>=x.started&&q.day<=s.day&&(!i||q.day>=x.history[i-1].day)&&f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===q.stage&&f.story?.option===q.option&&f.day===q.day;}),"Historia szkody");
  const [first,second,third]=x.history;need(x.route===(first?.option??null)&&[null,"CLAIM","DECLINE"].includes(x.route)&&(!second||["ACCEPT","APPEAL"].includes(second.option))&&(!third||third.option==="COMPLETE"),"Ścieżka szkody");
@@ -4863,7 +4869,7 @@ function factor(s,site,day=s.day){const x=get(s);if(!x||day<OPEN)return 10000;re
 function modifiers(s,k){return k==="all_demand"&&get(s)&&s.day>=OPEN?[factor(s,"main")]:[]}
 function summary(s){const calc=rows=>({days:rows.length,mainDemand:rows.reduce((n,r)=>n+P.reduce((a,p)=>a+r.sales[p].demand,0),0),mainSold:rows.reduce((n,r)=>n+P.reduce((a,p)=>a+r.sales[p].sold,0),0),branchSold:rows.reduce((n,r)=>n+(r.branch?P.reduce((a,p)=>a+r.branch.sales[p].sold,0):0),0),branchDays:rows.filter(r=>r.branch).length,branchContribution:rows.reduce((n,r)=>n+(r.branch?.contribution??0),0)});return {before:calc(s.dailyReports.filter(r=>r.day>=OPEN-7&&r.day<OPEN)),after:calc(s.dailyReports.filter(r=>r.day>=OPEN&&r.day<REVIEW))}}
 function open(s,h){
- let x=get(s);if(!x&&s.progression.horizon===60&&s.day===ANNOUNCE){const announcement=h.public("road_announced");x={id:ID+":1",arcId:ID,started:ANNOUNCE,stage:"OFFER",due:ANNOUNCE,route:null,history:[],announcement,opening:null,outcome:null};s.director.instances.push(x);}
+ let x=get(s);if(!x&&s.progression.horizon>=60&&s.day===ANNOUNCE){const announcement=h.public("road_announced");x={id:ID+":1",arcId:ID,started:ANNOUNCE,stage:"OFFER",due:ANNOUNCE,route:null,history:[],announcement,opening:null,outcome:null};s.director.instances.push(x);}
  if(!x)return;
  if(s.day===OPEN&&x.stage==="WAIT")x.opening=h.public("road_opened");
  if(s.day===REVIEW&&x.stage==="WAIT"){x.outcome=summary(s);x.stage="REVIEW";x.due=REVIEW;h.emit("road_review",{instanceId:x.id,...x.outcome},W);}
@@ -4878,7 +4884,7 @@ function choose(s,a,h){const x=get(s),c=choice(s),o=c?.options.find(o=>o.id===a.
  if(x.stage==="OFFER"){x.route=o.id;if(o.id==="SIGN")h.expense("road_signage",FEE);x.stage="WAIT";x.due=null;}else{x.stage="DONE";x.due=null;}}
 function status(s){const x=get(s);if(!x)return null;return {stage:x.stage,route:x.route,opens:OPEN,review:REVIEW,opened:x.opening!==null,mainBps:x.route==="SIGN"?9400:8800,branchBps:11500,rivalBps:9400,fee:x.route==="SIGN"?FEE:0,outcome:x.outcome?structuredClone(x.outcome):null};}
 function validate(s){const x=get(s),fees=s.ledger.filter(l=>l.type==="road_signage"),ann=s.facts.filter(f=>f.type==="road_announced"),op=s.facts.filter(f=>f.type==="road_opened");if(!x){need(!fees.length&&!ann.length&&!op.length,"Obwodnica bez historii");return;}
- need(x.id===ID+":1"&&x.started===ANNOUNCE&&s.progression.horizon===60&&s.day>=ANNOUNCE&&["OFFER","WAIT","REVIEW","DONE"].includes(x.stage),"Historia obwodnicy");
+ need(x.id===ID+":1"&&x.started===ANNOUNCE&&s.progression.horizon>=60&&s.day>=ANNOUNCE&&["OFFER","WAIT","REVIEW","DONE"].includes(x.stage),"Historia obwodnicy");
  need(ann.length===1&&ann[0].id===x.announcement&&ann[0].day===ANNOUNCE&&ann[0].visibility==="public","Ogłoszenie obwodnicy");
  const opened=s.phase==="DECISION"?s.day>=OPEN:s.dailyReports.length>=OPEN;need(op.length===Number(opened)&&x.opening===(op[0]?.id??null)&&op.every(f=>f.day===OPEN&&f.visibility==="public"),"Otwarcie obwodnicy");
  need(Array.isArray(x.history)&&x.history.length<=2&&x.history.every((q,i)=>{const f=s.facts[q.factId-1];return q.stage===(i?"REVIEW":"OFFER")&&q.day===(i?REVIEW:ANNOUNCE)&&f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===q.stage&&f.story?.option===q.option&&f.day===q.day}),"Decyzje obwodnicy");
@@ -5053,7 +5059,7 @@ function campaignSummary(){
  const n=losses.reduce((a,x)=>a+x.n,0), damage=E.damageStatus(s), claim=damage?'<p>Szkoda: koszt pierwszej naprawy '+fmt(damage.repairCost)+' · wypłata '+fmt(damage.paid)+'.</p>':'';
  const best=rows.reduce((a,r)=>!a||r.profit>a.profit?r:a,null);
  const branch=network.branch;let verdict=s.phase==='INSOLVENT'?'Firma utraciła płynność.':network.stations>1?'ORBICIE udało się uruchomić drugą stację.':progress.act>=2?'Firma odblokowała ekspansję, ale nie uruchomiła drugiej stacji.':'Firma nie odblokowała jeszcze ekspansji.';
- return '<section class="section"><h3>Kronika ORBITY</h3><p>'+esc(verdict)+'</p><div class="split">'+mini('Rozliczone dni',num(rows.length))+mini('Dni z dodatnim wynikiem',positive+' / '+rows.length)+mini('Przychód ze sprzedaży',fmt(revenue))+mini('Wynik bez pozostałych przychodów',fmt(profit-other))+mini('Wynik po podatku modelowym',fmt(profit-tax))+mini('Pozostałe przychody',fmt(other))+mini('Gotówka',fmt(s.cash))+mini('Dług i zaległości',fmt(s.debt+s.payableDue))+mini('PB95 · sprzedaż detaliczna',num(volumes[0])+' l')+mini('ON · sprzedaż detaliczna',num(volumes[1])+' l')+'</div><p class="note">Przychód obejmuje również flotę, gastronomię i drugi oddział, o ile działały. Litry detaliczne nie obejmują kontraktu flotowego. Wynik nie jest saldem gotówki.</p>'+
+ return '<section class="section"><h3>Kronika ORBITY</h3><p>'+esc(verdict)+'</p>'+(progress.horizon===90?'<p><strong>Rozdział: '+esc(progress.label)+'</strong> · '+esc(progress.act===3?(progress.ready?'Cel logistyczny i finansowy utrzymany.':'Awans osiągnięty, lecz nie wszystkie warunki utrzymano.'):'Nie osiągnięto trzeciego rozdziału.')+'</p>'+progressionPanel():'')+'<div class="split">'+mini('Rozliczone dni',num(rows.length))+mini('Dni z dodatnim wynikiem',positive+' / '+rows.length)+mini('Przychód ze sprzedaży',fmt(revenue))+mini('Wynik bez pozostałych przychodów',fmt(profit-other))+mini('Wynik po podatku modelowym',fmt(profit-tax))+mini('Pozostałe przychody',fmt(other))+mini('Gotówka',fmt(s.cash))+mini('Dług i zaległości',fmt(s.debt+s.payableDue))+mini('PB95 · sprzedaż detaliczna',num(volumes[0])+' l')+mini('ON · sprzedaż detaliczna',num(volumes[1])+' l')+'</div><p class="note">Przychód obejmuje również flotę, gastronomię i drugi oddział, o ile działały. Litry detaliczne nie obejmują kontraktu flotowego. Wynik nie jest saldem gotówki.</p>'+
  (best?'<p>Najlepszy dzień: '+best.day+' · wynik '+fmt(best.profit)+'.</p>':'')+
  (branch?'<p>Druga stacja: '+esc(branch.active?'uruchomiona':'umowa zawarta')+' · '+num(rows.filter(r=>r.branch).length)+' dni sprzedaży · wkład w wynik '+fmt(total(r=>r.branch?.contribution??0))+'.</p>':'') +claim+roadPanel()+logisticsPanel()+
  '<h3>Gdzie uciekła sprzedaż?</h3>'+(n?table(['Przyczyna','Utracony popyt detaliczny'],losses.map(x=>[reasons[x.k],num(x.n)+' l']))+'<p><strong>Wniosek Lusi:</strong> '+esc(actions[losses[0].k])+'</p>':'<p>Nie odnotowano utraconego popytu detalicznego na paliwo.</p>')+
@@ -5148,7 +5154,7 @@ function damagePanel(){const q=E.damageStatus(s);if(!q)return '';return '<div cl
 function cashCasePanel(){const c=E.cashCaseStatus(s);return !c?'':'<div class="section"><h3>Sprawa kasowa</h3><p>'+esc(c.stage==='WAIT'?'Oczekiwanie na wyjaśnienie · '+date(c.due):c.outcome?({ERROR:'Pomyłka w rozliczeniu',THEFT:'Potwierdzona kradzież, sprawca nieustalony',UNKNOWN:'Przyczyna nieustalona',WRITTEN_OFF:'Strata odpisana'}[c.outcome]):'Rozbieżność w kasie')+' · odzyskano '+fmt(c.recovered)+'</p></div>';}
 function riskPanel(){const v=E.riskStatus(s);if(!v||!v.accepted||v.stage==='DONE')return '';return '<div class="section"><h3>Otwarta sprawa</h3><p>Telefon po zamknięciu · następny termin '+date(v.due)+'</p>'+(v.liability?'<p class="alert">Kara do zapłaty: '+fmt(v.liability)+'</p>':'')+'</div>'}
 function fleetPanel(){const v=E.storyStatus(s);if(!v.stage&&!v.unpaid)return '';return '<div class="section"><h3>Kontrakt flotowy</h3>'+(v.active?'<p>'+num(v.active.litres)+' l ON/d · '+fmt(v.active.price)+'/l · do '+date(v.active.end)+'</p><div class="actions">'+a('Priorytet: flota','fleet_priority',{priority:'FLEET'},v.priority==='FLEET','small')+a('Priorytet: detal','fleet_priority',{priority:'RETAIL'},v.priority==='RETAIL','small')+'</div><p class="muted">Flota i detal korzystają z tych samych zapasów i urządzeń.</p>':'<p class="muted">Brak aktywnej umowy.</p>')+'<p>Należności: '+fmt(v.unpaid)+(v.next?' · najbliższa wpłata '+fmt(v.next.amount)+' '+date(v.next.due):'')+'</p>'+(v.reviewDay&&!v.active&&v.stage!=='DONE'?'<p>Rozmowa: '+date(v.reviewDay)+'</p>':'')+'</div>'}
-function progressionPanel(){const v=E.progressionStatus(s);return '<div class="section"><h3>Rozdział: '+esc(v.label)+'</h3>'+(v.act===2?'<p>Odblokowano rozwój sieci. Dzierżawa nadal wymaga dostępnej oferty i własnych środków.</p>':v.act===0?'<p>Cel: pierwsza sprzedaż i decyzja, minimum 3 dni.</p>':'<p>Cel: Drugi szyld. Ocena po minimum 30 dniach.</p><details open><summary>Warunki awansu</summary><p>Dni: '+v.days+'/30 · wynik ostatnich 14 dni bez jednorazowego przychodu: '+fmt(v.profit)+'</p><p>Dni z zyskiem: '+v.positive+'/7 · dni sprzedaży paliwa: '+v.active+'/10</p><p>Rezerwa: '+fmt(v.cash)+' / '+fmt(v.reserve)+' · zaległości: '+fmt(v.arrears)+'</p></details>')+'</div>'}
+function progressionPanel(){const v=E.progressionStatus(s),t=v.third;const basic='<p>Wynik ostatnich 14 dni bez jednorazowego przychodu: '+fmt(v.profit)+' · dni z zyskiem '+v.positive+'/7 · dni sprzedaży paliwa '+v.active+'/10</p><p>Rezerwa: '+fmt(v.cash)+' / '+fmt(v.reserve)+' · zaległości: '+fmt(v.arrears)+'</p>';const labels={days:'Minimum 60 rozliczonych dni',profit:'Dodatni wynik ostatnich 14 dni',positive:'Co najmniej 7 dni z zyskiem',active:'Co najmniej 10 dni sprzedaży paliwa',reserve:'Rezerwa na 7 dni i ratę',arrears:'Brak zaległości',coverage:'Realizacja co najmniej 80% popytu',capability:'Potwierdzona zdolność operacyjna'};return '<div class="section"><h3>Rozdział: '+esc(v.label)+'</h3>'+(v.act>=2&&t?'<p>'+esc(v.act===3?'Cel końcowy: utrzymaj rentowność i dostępność paliw do końca kampanii.':'Cel: Na własnych kołach. Ocena po minimum 60 dniach. Odmowa zakupu cysterny nie blokuje awansu.')+'</p><div class="split">'+mini('Realizacja popytu',(t.coverage/100).toFixed(1)+'%')+mini('Rozliczone dni',v.days+' / 90')+mini('Kursy z rozładunkiem',num(t.trips))+mini('Paliwo z transportu',num(t.delivered)+' l')+'</div><details open><summary>'+ (v.act===3?'Bieżąca kondycja':'Warunki awansu')+'</summary>'+Object.entries(t.checks).map(([k,ok])=>'<p>'+(ok?'✓ ':'○ ')+esc(labels[k])+'</p>').join('')+basic+'<p>Ścieżki: dodatni wynik oddziału przez min. 7 dni, 3 rozładowane kursy, 2 000 l zrealizowanej floty lub ≥90% realizacji popytu.</p></details>':v.act===2?'<p>Odblokowano rozwój sieci. Dzierżawa nadal wymaga dostępnej oferty i własnych środków.</p>':v.act===0?'<p>Cel: pierwsza sprzedaż i decyzja, minimum 3 dni.</p>':'<p>Cel: Drugi szyld. Ocena po minimum 30 dniach.</p><details open><summary>Warunki awansu</summary><p>Dni: '+v.days+'/30</p>'+basic+'</details>')+'</div>'}
 function daySummary(){
  const risk=E.cashRisk(s),last=s.dailyReports.at(-1),offers=E.listOffers(s),n=E.networkStatus(s);
  const alerts=dayStages.map(([k,l])=>({k,l,why:attention(k)})).filter(x=>x.why);
@@ -5239,7 +5245,7 @@ function guideQueue(st){
  }
  if(done())for(const it of st.interviews.filter(x=>x.kind==='terminal'))add('interview:'+it.id,'interview',it);
  if(!done()){
-  const unlocked=s.facts.filter(f=>f.type==='chapter_unlocked'&&f.day===s.day-1&&f.story.act===2);for(const f of unlocked)add('chapter:'+f.id,'chapter',f);
+  const unlocked=s.facts.filter(f=>f.type==='chapter_unlocked'&&f.day===s.day-1&&f.story.act>=2);for(const f of unlocked)add('chapter:'+f.id,'chapter',f);
   const rescue=E.currentRecovery(s);if(rescue)q.push({id:'recovery:'+s.day,kind:'recovery',data:rescue});
   const story=E.currentStory(s);if(story)q.push({id:'story:'+story.instanceId+':'+story.stage,kind:'storyline',data:story});
   if(forcedStage&&!reviewed(forcedStage))add(dayId(forcedStage),'stage',forcedStage);
@@ -5262,7 +5268,7 @@ function guideModal(q){
   body=art(artByEvent[d.id]||'cash',{warn:['EVT_001','EVT_064'].includes(d.id),fill:s.stock[P[1]].quantity/E.capacity(s,P[1])})+eventSpeech(d);
   actions=d.options.map(o=>a(o.label,'resolve',{option:o.option},!o.available,'primary')+'<p class="muted">'+esc(eventInfo[d.id]?.[o.option==='A'?3:4]||'')+(!o.available?' · '+esc(o.reason):'')+'</p>').join('')+manage('Sprawdź finanse przed decyzją','finance');
  }else if(kind==='chapter'){
-  title='Drugi szyld';label='Nowy rozdział';body=art('pylon')+'<p>Lusia: Mamy stabilniejszą sprzedaż, rezerwę i uregulowane zobowiązania. Możemy rozmawiać o rozwoju, ale druga stacja nadal musi się opłacać.</p>';actions=ack('Otwórz nowy rozdział')+manage('Sprawdź możliwości','network');
+  title=d.story.act===3?'Na własnych kołach':'Drugi szyld';label='Nowy rozdział';body=d.story.act===3?art('truck')+'<p>Baryłka: Towar dojeżdża, klienci tankują. Lusia: Utrzymajmy dostępność paliwa i rentowność do końca kampanii. Teraz liczy się regularność, nie sam zakup cysterny.</p>':art('pylon')+'<p>Lusia: Mamy stabilniejszą sprzedaż, rezerwę i uregulowane zobowiązania. Możemy rozmawiać o rozwoju, ale druga stacja nadal musi się opłacać.</p>';actions=ack('Otwórz nowy rozdział')+manage('Sprawdź możliwości',d.story.act===3?'supply':'network');
  }else if(kind==='recovery'){
   title='Ostatnia szansa ORBITY';label='Lusia · kryzys finansowy';body=art('cash')+'<p>Nie pokryliśmy wszystkich zobowiązań. Brakuje '+fmt(d.arrears)+'. Termin naprawczy: '+date(d.deadline)+'. Jeśli nie spłacisz zaległości, firma upadnie.</p><p>Rysiek może dobrowolnie sprzedać prywatnego Mercedesa; ugoda wydłuża czas, ale nie kasuje długu.</p>';actions=recoveryButtons(d,true)+manage('Sprawdź finanse','finance');
  }else if(kind==='storyline'){

@@ -6,7 +6,7 @@ function factor(s,site,day=s.day){const x=get(s);if(!x||day<OPEN)return 10000;re
 function modifiers(s,k){return k==="all_demand"&&get(s)&&s.day>=OPEN?[factor(s,"main")]:[]}
 function summary(s){const calc=rows=>({days:rows.length,mainDemand:rows.reduce((n,r)=>n+P.reduce((a,p)=>a+r.sales[p].demand,0),0),mainSold:rows.reduce((n,r)=>n+P.reduce((a,p)=>a+r.sales[p].sold,0),0),branchSold:rows.reduce((n,r)=>n+(r.branch?P.reduce((a,p)=>a+r.branch.sales[p].sold,0):0),0),branchDays:rows.filter(r=>r.branch).length,branchContribution:rows.reduce((n,r)=>n+(r.branch?.contribution??0),0)});return {before:calc(s.dailyReports.filter(r=>r.day>=OPEN-7&&r.day<OPEN)),after:calc(s.dailyReports.filter(r=>r.day>=OPEN&&r.day<REVIEW))}}
 function open(s,h){
- let x=get(s);if(!x&&s.progression.horizon===60&&s.day===ANNOUNCE){const announcement=h.public("road_announced");x={id:ID+":1",arcId:ID,started:ANNOUNCE,stage:"OFFER",due:ANNOUNCE,route:null,history:[],announcement,opening:null,outcome:null};s.director.instances.push(x);}
+ let x=get(s);if(!x&&s.progression.horizon>=60&&s.day===ANNOUNCE){const announcement=h.public("road_announced");x={id:ID+":1",arcId:ID,started:ANNOUNCE,stage:"OFFER",due:ANNOUNCE,route:null,history:[],announcement,opening:null,outcome:null};s.director.instances.push(x);}
  if(!x)return;
  if(s.day===OPEN&&x.stage==="WAIT")x.opening=h.public("road_opened");
  if(s.day===REVIEW&&x.stage==="WAIT"){x.outcome=summary(s);x.stage="REVIEW";x.due=REVIEW;h.emit("road_review",{instanceId:x.id,...x.outcome},W);}
@@ -21,7 +21,7 @@ function choose(s,a,h){const x=get(s),c=choice(s),o=c?.options.find(o=>o.id===a.
  if(x.stage==="OFFER"){x.route=o.id;if(o.id==="SIGN")h.expense("road_signage",FEE);x.stage="WAIT";x.due=null;}else{x.stage="DONE";x.due=null;}}
 function status(s){const x=get(s);if(!x)return null;return {stage:x.stage,route:x.route,opens:OPEN,review:REVIEW,opened:x.opening!==null,mainBps:x.route==="SIGN"?9400:8800,branchBps:11500,rivalBps:9400,fee:x.route==="SIGN"?FEE:0,outcome:x.outcome?structuredClone(x.outcome):null};}
 function validate(s){const x=get(s),fees=s.ledger.filter(l=>l.type==="road_signage"),ann=s.facts.filter(f=>f.type==="road_announced"),op=s.facts.filter(f=>f.type==="road_opened");if(!x){need(!fees.length&&!ann.length&&!op.length,"Obwodnica bez historii");return;}
- need(x.id===ID+":1"&&x.started===ANNOUNCE&&s.progression.horizon===60&&s.day>=ANNOUNCE&&["OFFER","WAIT","REVIEW","DONE"].includes(x.stage),"Historia obwodnicy");
+ need(x.id===ID+":1"&&x.started===ANNOUNCE&&s.progression.horizon>=60&&s.day>=ANNOUNCE&&["OFFER","WAIT","REVIEW","DONE"].includes(x.stage),"Historia obwodnicy");
  need(ann.length===1&&ann[0].id===x.announcement&&ann[0].day===ANNOUNCE&&ann[0].visibility==="public","Ogłoszenie obwodnicy");
  const opened=s.phase==="DECISION"?s.day>=OPEN:s.dailyReports.length>=OPEN;need(op.length===Number(opened)&&x.opening===(op[0]?.id??null)&&op.every(f=>f.day===OPEN&&f.visibility==="public"),"Otwarcie obwodnicy");
  need(Array.isArray(x.history)&&x.history.length<=2&&x.history.every((q,i)=>{const f=s.facts[q.factId-1];return q.stage===(i?"REVIEW":"OFFER")&&q.day===(i?REVIEW:ANNOUNCE)&&f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===q.stage&&f.story?.option===q.option&&f.day===q.day}),"Decyzje obwodnicy");
