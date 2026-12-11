@@ -272,6 +272,7 @@ function guideQueue(st){
    if(d&&['FAULT','OVERDUE'].includes(d.status)){add('tech:'+f.id,'tech',{d,f});techShown.add('T'+f.id)}
   }
   for(const f of facts.filter(f=>f.type==='delivery_delayed'))add('fact:'+f.id,'delivery',f);
+  for(const f of facts.filter(f=>f.type==='regional_opened'))add('regional:'+f.id,'regional',f);
   for(const f of facts.filter(f=>['infra_opened','infra_service_done'].includes(f.type)))add('infra:'+f.id,'infra',f.type==='infra_opened'?'OPEN':'SERVICE');
   if(last?.infra?.conditionBefore>40&&last.infra.conditionAfter<=40)add('infra-fault:'+last.day,'infra','FAULT');
  }
@@ -299,6 +300,8 @@ function guideModal(q){
   title=d.title;label='Decyzja dnia';
   body=art(artByEvent[d.id]||'cash',{warn:['EVT_001','EVT_064'].includes(d.id),fill:s.stock[P[1]].quantity/E.capacity(s,P[1])})+eventSpeech(d);
   actions=d.options.map(o=>a(o.label,'resolve',{option:o.option},!o.available,'primary')+'<p class="muted">'+esc(eventInfo[d.id]?.[o.option==='A'?3:4]||'')+(!o.available?' · '+esc(o.reason):'')+'</p>').join('')+manage('Sprawdź finanse przed decyzją','finance');
+ }else if(kind==='regional'){
+  title='ORBITA na dawnym placu NAFTOMAXU';label='Lusia · przejęty punkt';body=regionalPanel()+'<p>Nowy punkt uruchomiony. Pierwsze dostawy są zamawiane automatycznie, jeśli pozwala na to rezerwa gotówki.</p>';actions=ack('Przyjąłem informację')+manage('Sprawdź sieć','network');
  }else if(kind==='infra'){
   const q=E.infraStatus(s);title=d==='OPEN'?'Nowa infrastruktura uruchomiona':d==='FAULT'?'Infrastruktura wyłączona':'Zakończono serwis';label='Majster · '+q.rules.name;body=infraPanel(false)+'<p>'+esc(d==='OPEN'?(q.project==='LPG'?'Zbiornik jest pusty. Zamów LPG przed rozpoczęciem sprzedaży.':'Można rozpocząć eksploatację.') :d==='FAULT'?'Zużycie przekroczyło próg sprawności. Zleć serwis. Koszt stały nalicza się nadal.':'Urządzenie odzyskało sprawność.')+'</p>';actions=ack('Przyjąłem informację')+manage(d==='FAULT'?'Zleć serwis':'Sprawdź infrastrukturę',d==='FAULT'?'service':q.project==='LPG'?'supply':'network');
  }else if(kind==='chapter'){
