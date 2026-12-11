@@ -64,7 +64,7 @@ const director = require('./story-director');
 const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
-exports.VERSION = '0.3.11';
+exports.VERSION = '0.3.12';
 exports.gastroStatus=gastro.status;
 exports.progressionStatus=progressionStatus;
 exports.recoveryStatus=recovery.status;
@@ -72,6 +72,7 @@ exports.currentRecovery=recovery.choice;
 exports.riskStatus=director.riskStatus;
 exports.currentStory = director.choice;
 exports.cashCaseStatus=director.cashCaseStatus;
+exports.weekendStatus=director.weekendStatus;
 exports.storyStatus = director.status;
 exports.PRODUCTS = ['PRODUCT_001', 'PRODUCT_002', 'PRODUCT_003'];
 const P = exports.PRODUCTS;
@@ -170,7 +171,7 @@ function freeCapacity(s, p) { return capacity(s, p) - s.stock[p].quantity - sum(
 function order(s, p, q, bps = 10000, surcharge = 0, quotedUnit) { need(prod(p), 'Produkt'); integer(q, 1, freeCapacity(s, p)); need(q % pc(p).order_step === 0, 'Krok zamówienia'); const unit = quotedUnit ?? (ratio(s.market[p].unitCost, bps, 10000) + surcharge); const cost = mul(q, unit); spend(s, 'order_prepayment', cost); s.pendingOrders.push({ id: s.ledger.length, productId: p, quantity: q, unitCost: unit, paidCost: cost, dueDay: s.day + O.order_lead_days }); }
 function borrow(s, a) { integer(a, 1, s.creditLimit - s.debt); need(a % O.credit_draw_step === 0, 'Krok kredytu'); s.debt += a; book(s, 'borrow', a, a); }
 function price(s, p) { const m = s.market[p]; m.price = Math.max(1, m.unitCost + m.margin + m.adjust); }
-function mod(s, k) { return s.modifiers.filter(m => m.target === k).map(m => m.bps); }
+function mod(s, k) { return [...s.modifiers.filter(m => m.target === k).map(m => m.bps),...director.weekendModifiers(s,k)]; }
 function demand(s, p, noise = 10000) { const c = pc(p), m = s.market[p]; const ref = p === P[2] ? m.unitCost + c.margin_choices[1] : s.network.rival.prices[p]; const pf = clamp(10000 - ratio(p === P[2] ? config.market.elasticity_shop_bps : config.market.elasticity_fuel_bps, m.price - ref, ref), 2500, 18000); return scale(c.base_demand + (p === P[2] && s.assets.coffee && !s.gastro.enabled ? 20 : 0) + (p === P[2] && s.opportunities.upgrades.some(u => u.kind === 'SHELVES' && u.installed) ? 12 : 0), [pf, 9000 + 20 * s.reputation, Math.min(11000, 9000 + ratio(s.morale, 1000, 60)), p === P[2] ? 10000 : Math.min(11000, 8000 + ratio(s.condition, 2000, 70)), noise, ...mod(s, 'all_demand'), ...(p === P[2] ? mod(s, 'shop_demand') : [])]); }
 function throughput(s, shop = false) { const bonus = shop && s.opportunities.upgrades.some(u => u.installed && u.kind === 'SHELVES') ? 20 : 0; return round(BigInt((shop ? O.base_shop_throughput : tech.fuelCapacity(s.technical, s.day)) + bonus) * BigInt(s.staff) * mod(s, 'all_throughput').reduce((a, b) => a * BigInt(b), 1n), 4n * 10000n ** BigInt(mod(s, 'all_throughput').length)); }
 function fuelBlockedFor(s, p) { return p !== P[2] && (s.fuel_blocked || !tech.operational(tech.tank(s.technical, p), s.day) || tech.fuelCapacity(s.technical, s.day) === 0); }
@@ -281,7 +282,7 @@ else {
         fact(s, 'scheduled_cancelled', q.id);
     }
     if (!c) {
-        const pool = cards.filter(x => x.delivery === 'weighted' && eligible(s, x) && s.day >= (s.cooldowns[x.id] ?? -1000) + x.cooldown);
+        const pool = cards.filter(x => x.delivery === 'weighted' && x.id !== 'EVT_063' && eligible(s, x) && s.day >= (s.cooldowns[x.id] ?? -1000) + x.cooldown);
         let r = draw(s, 'event', 12 + sum(pool.map(x => x.weight)));
         if (r >= 12) {
             r -= 12;
@@ -583,7 +584,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);

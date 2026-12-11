@@ -20,3 +20,6 @@ See docs/NR-011B-Station-Life.md. Optional separate coffee/hotdog sales, equipme
 
 ## ARC_006
 Implemented branching cash discrepancy and optional training using existing ledger and story director. See docs/NR-011B-Cash-Case.md. Next: ARC_007 linked to actual gastro demand and weekend outcomes, supplier negotiations, ARC_014 follow-up. Assets remain local.
+
+## ARC_007
+Calendar festival with genuine demand and throughput changes, cost and results tied to existing shop/fuel/gastro systems. See docs/NR-011B-Weekend.md. Next ARC_004 supplier/gastro story, subsequent staff development; assets pending.
