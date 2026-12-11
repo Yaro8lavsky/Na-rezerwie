@@ -23,3 +23,6 @@ Implemented branching cash discrepancy and optional training using existing ledg
 
 ## ARC_007
 Calendar festival with genuine demand and throughput changes, cost and results tied to existing shop/fuel/gastro systems. See docs/NR-011B-Weekend.md. Next ARC_004 supplier/gastro story, subsequent staff development; assets pending.
+
+## ARC_004
+Implemented investment/rental offer, optional competing wholesale terms, variable FIFO cost and review before festyn. See docs/NR-011B-Coffee.md. Next ARC_014 staff development linked to cash-case history. Assets pending.

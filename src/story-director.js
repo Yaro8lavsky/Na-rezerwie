@@ -4,6 +4,7 @@
 const risk=require("./risk-story");
 const cashCase=require("./cash-case");
 const weekend=require("./weekend");
+const coffee=require("./coffee-story");
 const ARC="ARC_002", CLIENT="NPC_017", ON="PRODUCT_002";
 const STAGES=["OFFER","TRIAL","REVIEW","RETRY","RETRY_REVIEW","EXTENDED","FINAL","DONE"];
 const money=n=>(n/100).toFixed(2).replace(".",",")+" zł";
@@ -35,8 +36,8 @@ function fleetChoice(s){
  }else return null;
  return {instanceId:x.id,arcId:x.arcId,stage:x.stage,title,body,options};
 }
-function choice(s){return [fleetChoice(s),risk.choice(s),cashCase.choice(s),weekend.choice(s)].filter(Boolean).sort((a,b)=>(a.stage==="OFFER"?1:0)-(b.stage==="OFFER"?1:0)||a.arcId.localeCompare(b.arcId))[0]??null;}
-function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.instanceId&&next.stage===a.stage,"Najpierw rozstrzygnij bieżącą historię");if(next.arcId==="ARC_005")return risk.choose(s,a,h);if(next.arcId==="ARC_006")return cashCase.choose(s,a,h);if(next.arcId==="ARC_007")return weekend.choose(s,a,h);const emit=h.emit;
+function choice(s){return [fleetChoice(s),risk.choice(s),cashCase.choice(s),weekend.choice(s),coffee.choice(s)].filter(Boolean).sort((a,b)=>(a.stage==="OFFER"?1:0)-(b.stage==="OFFER"?1:0)||a.arcId.localeCompare(b.arcId))[0]??null;}
+function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.instanceId&&next.stage===a.stage,"Najpierw rozstrzygnij bieżącą historię");if(next.arcId==="ARC_005")return risk.choose(s,a,h);if(next.arcId==="ARC_006")return cashCase.choose(s,a,h);if(next.arcId==="ARC_007")return weekend.choose(s,a,h);if(next.arcId==="ARC_004")return coffee.choose(s,a,h);const emit=h.emit;
  const c=fleetChoice(s),x=instance(s);need(c&&c.instanceId===a.instanceId&&c.stage===a.stage,"Nieaktualna scena");
  const o=c.options.find(o=>o.id===a.option);need(o,"Niedostępny wybór");
  const factId=emit("story_choice",{instanceId:x.id,arcId:ARC,stage:x.stage,option:o.id},[CLIENT,"NPC_002"]);
@@ -46,7 +47,7 @@ function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.insta
   s.director.contracts.push(k);x.stage=k.kind;x.due=k.end+1;
  }else {x.outcome=o.id==="DECLINE"?"DECLINED":o.id==="COMPLETE"?(s.director.contracts.at(-1).delivered*10>=s.director.contracts.at(-1).litres*(s.director.contracts.at(-1).end-s.director.contracts.at(-1).start+1)*9?"COMPLETED":"UNSATISFIED"):"STOPPED";x.stage="DONE";x.due=null;}
 }
-function open(s,h){const {book,emit}=h;risk.open(s,h);cashCase.open(s,h);weekend.open(s,h);
+function open(s,h){const {book,emit}=h;risk.open(s,h);cashCase.open(s,h);weekend.open(s,h);coffee.open(s,h);
  for(const i of s.director.receivables){if(i.paidDay===null&&i.due<=s.day){book("fleet_payment",i.amount,i.amount);i.paidDay=s.day;emit("fleet_paid",{invoiceId:i.id,amount:i.amount},[CLIENT,"NPC_002"]);}}
  const x=instance(s);if(x&&["TRIAL","RETRY","EXTENDED"].includes(x.stage)&&x.due<=s.day){
   const c=s.director.contracts.at(-1),success=c.delivered*10>=c.litres*(c.end-c.start+1)*9;
@@ -69,12 +70,12 @@ function sell(s,n,cost,book,emit){
 }
 function status(s){const c=active(s),x=instance(s),n=next(s);return {active:c?{...c}:null,stage:x?.stage??null,outcome:x?.outcome??null,trust:s.director.trust,priority:s.director.priority,unpaid:s.director.receivables.filter(i=>i.paidDay===null).reduce((a,i)=>a+i.amount,0),next:n?{due:n.due,amount:s.director.receivables.filter(i=>i.paidDay===null&&i.due===n.due).reduce((a,i)=>a+i.amount,0)}:null,reviewDay:x?.stage!=="DONE"?x?.due??null:null,paid:s.director.receivables.filter(i=>i.paidDay!==null).reduce((a,i)=>a+i.amount,0)};}
 function validate(s){
- const d=s.director;need(d&&d.version===2&&Array.isArray(d.instances)&&d.instances.length<=4&&new Set(d.instances.map(x=>x.arcId)).size===d.instances.length&&d.instances.every(x=>[ARC,"ARC_005","ARC_006","ARC_007"].includes(x.arcId))&&Array.isArray(d.contracts)&&d.contracts.length<=3&&Array.isArray(d.receivables),"Stan historii");
+ const d=s.director;need(d&&d.version===2&&Array.isArray(d.instances)&&d.instances.length<=5&&new Set(d.instances.map(x=>x.arcId)).size===d.instances.length&&d.instances.every(x=>[ARC,"ARC_005","ARC_006","ARC_007","ARC_004"].includes(x.arcId))&&Array.isArray(d.contracts)&&d.contracts.length<=3&&Array.isArray(d.receivables),"Stan historii");
  need(["FLEET","RETAIL"].includes(d.priority)&&Number.isSafeInteger(d.trust)&&Math.abs(d.trust)<=100,"Polityka kontraktu");
  const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
  const x=instance(s);need(x||!d.contracts.length&&!d.receivables.length,"Brak instancji");
  if(x){need(x.id===ARC+":1"&&x.arcId===ARC&&STAGES.includes(x.stage)&&Array.isArray(x.history),"Instancja");need(x.stage==="DONE"?x.due===null&&["DECLINED","COMPLETED","UNSATISFIED","STOPPED"].includes(x.outcome):int(x.due,1,30)&&x.outcome===null,"Termin historii");for(const h of x.history){const f=s.facts[h.factId-1];need(f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===h.stage&&f.story?.option===h.option&&f.day===h.day,"Fakt decyzji");}}
- risk.validate(s);cashCase.validate(s);weekend.validate(s);
+ risk.validate(s);cashCase.validate(s);weekend.validate(s);coffee.validate(s);
  const ids=new Set(),invoices=new Set();let lastEnd=0;
  for(const [j,c] of d.contracts.entries()){
   need(c.id==="FLEET_"+(j+1)&&[200,400].includes(c.litres)&&int(c.price,1,10000)&&int(c.start,lastEnd+1,23)&&int(c.end,c.start,23)&&int(c.delivered,0,c.litres*(c.end-c.start+1))&&["TRIAL","RETRY","EXTENDED"].includes(c.kind),"Kontrakt");
@@ -92,4 +93,4 @@ function validate(s){
  need(s.ledger.filter(l=>l.type==="fleet_invoice").reduce((a,l)=>a+l.amount,0)===billed&&s.ledger.filter(l=>l.type==="fleet_payment").reduce((a,l)=>a+l.cashDelta,0)===paid,"Księga kontraktu");
 }
 function migrate(s){if(s.director.version===1){s.director.version=2;const x=risk.init(s.day,s.phase);if(x)s.director.instances.push(x);}}
-module.exports={init,migrate,active,choice,choose,open,sell,status,validate,weekendStatus:weekend.status,weekendModifiers:weekend.modifiers,cashCaseStatus:cashCase.status,riskStatus:risk.status,riskLiability:risk.liability,payRisk:risk.pay};
+module.exports={init,migrate,active,choice,choose,open,sell,status,validate,coffeeStatus:coffee.status,coffeeRental:coffee.rental,weekendStatus:weekend.status,weekendModifiers:weekend.modifiers,cashCaseStatus:cashCase.status,riskStatus:risk.status,riskLiability:risk.liability,payRisk:risk.pay};

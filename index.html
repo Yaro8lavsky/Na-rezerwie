@@ -3218,7 +3218,8 @@ const director = require('./story-director');
 const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
-exports.VERSION = '0.3.12';
+exports.VERSION = '0.3.13';
+exports.coffeeStatus=director.coffeeStatus;
 exports.gastroStatus=gastro.status;
 exports.progressionStatus=progressionStatus;
 exports.recoveryStatus=recovery.status;
@@ -3339,7 +3340,7 @@ function field(s, f) { const [k, p] = f.split('.'); switch (k) {
     case 'day':
     case 'fuel_blocked': return s[k];
     case 'credit_remaining': return s.creditLimit - s.debt;
-    case 'coffee': return s.assets.coffee || s.assets.coffeeDue !== null;
+    case 'coffee': return s.assets.coffee || s.assets.coffeeDue !== null || director.coffeeRental(s);
     case 'rel': return s.relations[p];
     case 'throughput_shortage': return P.slice(0, 2).some(p => fuelBlockedFor(s, p) && Math.min(demand(s, p), s.stock[p].quantity) > 0) || sum(P.slice(0, 2).map(p => Math.min(demand(s, p), s.stock[p].quantity))) > throughput(s) || Math.min(demand(s, P[2]), s.stock[P[2]].quantity) > throughput(s, true);
     default:
@@ -3524,7 +3525,7 @@ function marketAction(s, a) {
 }
 function listOffers(s) { validate(s); return s.opportunities.offers.filter(o => o.status === 'OPEN' && o.expires >= s.day && s.phase === 'DECISION').map(o => ({ id: o.id, kind: o.kind, label: opportunities_1.labels[o.kind], expires: o.expires, price: o.price, negotiated: o.negotiated, inspected: o.inspected, riskReserve: o.kind === 'DISPENSER' && !o.inspected ? 120000 : 0, quality: o.inspected || o.kind !== 'DISPENSER' ? o.quality : null, repairCost: o.inspected || o.kind !== 'DISPENSER' ? o.repairCost : null, available: s.phase === 'DECISION' && s.cash >= o.price + (o.kind === 'DISPENSER' ? (o.inspected ? o.repairCost : 120000) : 0) && (o.kind === 'FUEL' ? freeCapacity(s, P[0]) >= 1000 : !s.opportunities.upgrades.some(u => u.kind === o.kind)) })); }
 function storyFact(s,type,detail,witnesses){fact(s,type);const f=s.facts.at(-1);f.story=detail;f.visibility='private';f.actorIds=[...witnesses];f.witnessIds=[...witnesses];return f.id;}
-function storyHooks(s){return {book:(...a)=>book(s,...a),emit:(...a)=>storyFact(s,...a),expense:(type,n)=>{spend(s,type,n);s.expensesToday+=n;},income:(type,n)=>{book(s,type,n,n);s.storyIncomeToday+=n;},mandatory:(...a)=>mandatory(s,...a)};}
+function storyHooks(s){return {gastro:a=>gastro.act(s,a,{spend:(...args)=>spend(s,...args)}),book:(...a)=>book(s,...a),emit:(...a)=>storyFact(s,...a),expense:(type,n)=>{spend(s,type,n);s.expensesToday+=n;},income:(type,n)=>{book(s,type,n,n);s.storyIncomeToday+=n;},mandatory:(...a)=>mandatory(s,...a)};}
 function payArrears(s){const n=Math.min(s.cash,s.payableDue);if(n){book(s,'arrears_payment',n,-n);s.payableDue-=n;}}
 function recoveryHooks(s){return {emit:(...a)=>storyFact(s,...a),capital:n=>book(s,'recovery_capital',n,n),fee:n=>{book(s,'recovery_fee',n,0);s.payableDue+=n;s.expensesToday+=n;},pay:()=>payArrears(s)};}
 function open(s) { gastro.open(s);recovery.open(s,recoveryHooks(s));director.open(s,storyHooks(s));tech.openTechnical(s.technical, s.day, s.seed, e => technicalFact(s, e)); syncCondition(s); for (const o of s.pendingOrders.filter(x => x.dueDay <= s.day)) {
@@ -3738,7 +3739,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);
@@ -4141,6 +4142,7 @@ function autoTechnical(t, day, cash, charge, emit) { if (!t.auto || t.lastAutoDa
 const risk=require("./risk-story");
 const cashCase=require("./cash-case");
 const weekend=require("./weekend");
+const coffee=require("./coffee-story");
 const ARC="ARC_002", CLIENT="NPC_017", ON="PRODUCT_002";
 const STAGES=["OFFER","TRIAL","REVIEW","RETRY","RETRY_REVIEW","EXTENDED","FINAL","DONE"];
 const money=n=>(n/100).toFixed(2).replace(".",",")+" zł";
@@ -4172,8 +4174,8 @@ function fleetChoice(s){
  }else return null;
  return {instanceId:x.id,arcId:x.arcId,stage:x.stage,title,body,options};
 }
-function choice(s){return [fleetChoice(s),risk.choice(s),cashCase.choice(s),weekend.choice(s)].filter(Boolean).sort((a,b)=>(a.stage==="OFFER"?1:0)-(b.stage==="OFFER"?1:0)||a.arcId.localeCompare(b.arcId))[0]??null;}
-function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.instanceId&&next.stage===a.stage,"Najpierw rozstrzygnij bieżącą historię");if(next.arcId==="ARC_005")return risk.choose(s,a,h);if(next.arcId==="ARC_006")return cashCase.choose(s,a,h);if(next.arcId==="ARC_007")return weekend.choose(s,a,h);const emit=h.emit;
+function choice(s){return [fleetChoice(s),risk.choice(s),cashCase.choice(s),weekend.choice(s),coffee.choice(s)].filter(Boolean).sort((a,b)=>(a.stage==="OFFER"?1:0)-(b.stage==="OFFER"?1:0)||a.arcId.localeCompare(b.arcId))[0]??null;}
+function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.instanceId&&next.stage===a.stage,"Najpierw rozstrzygnij bieżącą historię");if(next.arcId==="ARC_005")return risk.choose(s,a,h);if(next.arcId==="ARC_006")return cashCase.choose(s,a,h);if(next.arcId==="ARC_007")return weekend.choose(s,a,h);if(next.arcId==="ARC_004")return coffee.choose(s,a,h);const emit=h.emit;
  const c=fleetChoice(s),x=instance(s);need(c&&c.instanceId===a.instanceId&&c.stage===a.stage,"Nieaktualna scena");
  const o=c.options.find(o=>o.id===a.option);need(o,"Niedostępny wybór");
  const factId=emit("story_choice",{instanceId:x.id,arcId:ARC,stage:x.stage,option:o.id},[CLIENT,"NPC_002"]);
@@ -4183,7 +4185,7 @@ function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.insta
   s.director.contracts.push(k);x.stage=k.kind;x.due=k.end+1;
  }else {x.outcome=o.id==="DECLINE"?"DECLINED":o.id==="COMPLETE"?(s.director.contracts.at(-1).delivered*10>=s.director.contracts.at(-1).litres*(s.director.contracts.at(-1).end-s.director.contracts.at(-1).start+1)*9?"COMPLETED":"UNSATISFIED"):"STOPPED";x.stage="DONE";x.due=null;}
 }
-function open(s,h){const {book,emit}=h;risk.open(s,h);cashCase.open(s,h);weekend.open(s,h);
+function open(s,h){const {book,emit}=h;risk.open(s,h);cashCase.open(s,h);weekend.open(s,h);coffee.open(s,h);
  for(const i of s.director.receivables){if(i.paidDay===null&&i.due<=s.day){book("fleet_payment",i.amount,i.amount);i.paidDay=s.day;emit("fleet_paid",{invoiceId:i.id,amount:i.amount},[CLIENT,"NPC_002"]);}}
  const x=instance(s);if(x&&["TRIAL","RETRY","EXTENDED"].includes(x.stage)&&x.due<=s.day){
   const c=s.director.contracts.at(-1),success=c.delivered*10>=c.litres*(c.end-c.start+1)*9;
@@ -4206,12 +4208,12 @@ function sell(s,n,cost,book,emit){
 }
 function status(s){const c=active(s),x=instance(s),n=next(s);return {active:c?{...c}:null,stage:x?.stage??null,outcome:x?.outcome??null,trust:s.director.trust,priority:s.director.priority,unpaid:s.director.receivables.filter(i=>i.paidDay===null).reduce((a,i)=>a+i.amount,0),next:n?{due:n.due,amount:s.director.receivables.filter(i=>i.paidDay===null&&i.due===n.due).reduce((a,i)=>a+i.amount,0)}:null,reviewDay:x?.stage!=="DONE"?x?.due??null:null,paid:s.director.receivables.filter(i=>i.paidDay!==null).reduce((a,i)=>a+i.amount,0)};}
 function validate(s){
- const d=s.director;need(d&&d.version===2&&Array.isArray(d.instances)&&d.instances.length<=4&&new Set(d.instances.map(x=>x.arcId)).size===d.instances.length&&d.instances.every(x=>[ARC,"ARC_005","ARC_006","ARC_007"].includes(x.arcId))&&Array.isArray(d.contracts)&&d.contracts.length<=3&&Array.isArray(d.receivables),"Stan historii");
+ const d=s.director;need(d&&d.version===2&&Array.isArray(d.instances)&&d.instances.length<=5&&new Set(d.instances.map(x=>x.arcId)).size===d.instances.length&&d.instances.every(x=>[ARC,"ARC_005","ARC_006","ARC_007","ARC_004"].includes(x.arcId))&&Array.isArray(d.contracts)&&d.contracts.length<=3&&Array.isArray(d.receivables),"Stan historii");
  need(["FLEET","RETAIL"].includes(d.priority)&&Number.isSafeInteger(d.trust)&&Math.abs(d.trust)<=100,"Polityka kontraktu");
  const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
  const x=instance(s);need(x||!d.contracts.length&&!d.receivables.length,"Brak instancji");
  if(x){need(x.id===ARC+":1"&&x.arcId===ARC&&STAGES.includes(x.stage)&&Array.isArray(x.history),"Instancja");need(x.stage==="DONE"?x.due===null&&["DECLINED","COMPLETED","UNSATISFIED","STOPPED"].includes(x.outcome):int(x.due,1,30)&&x.outcome===null,"Termin historii");for(const h of x.history){const f=s.facts[h.factId-1];need(f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===h.stage&&f.story?.option===h.option&&f.day===h.day,"Fakt decyzji");}}
- risk.validate(s);cashCase.validate(s);weekend.validate(s);
+ risk.validate(s);cashCase.validate(s);weekend.validate(s);coffee.validate(s);
  const ids=new Set(),invoices=new Set();let lastEnd=0;
  for(const [j,c] of d.contracts.entries()){
   need(c.id==="FLEET_"+(j+1)&&[200,400].includes(c.litres)&&int(c.price,1,10000)&&int(c.start,lastEnd+1,23)&&int(c.end,c.start,23)&&int(c.delivered,0,c.litres*(c.end-c.start+1))&&["TRIAL","RETRY","EXTENDED"].includes(c.kind),"Kontrakt");
@@ -4229,7 +4231,7 @@ function validate(s){
  need(s.ledger.filter(l=>l.type==="fleet_invoice").reduce((a,l)=>a+l.amount,0)===billed&&s.ledger.filter(l=>l.type==="fleet_payment").reduce((a,l)=>a+l.cashDelta,0)===paid,"Księga kontraktu");
 }
 function migrate(s){if(s.director.version===1){s.director.version=2;const x=risk.init(s.day,s.phase);if(x)s.director.instances.push(x);}}
-module.exports={init,migrate,active,choice,choose,open,sell,status,validate,weekendStatus:weekend.status,weekendModifiers:weekend.modifiers,cashCaseStatus:cashCase.status,riskStatus:risk.status,riskLiability:risk.liability,payRisk:risk.pay};
+module.exports={init,migrate,active,choice,choose,open,sell,status,validate,coffeeStatus:coffee.status,coffeeRental:coffee.rental,weekendStatus:weekend.status,weekendModifiers:weekend.modifiers,cashCaseStatus:cashCase.status,riskStatus:risk.status,riskLiability:risk.liability,payRisk:risk.pay};
 },
 "src/risk-story.js":function(module,exports,require){
 "use strict";
@@ -4341,39 +4343,40 @@ module.exports={getNews};
 "src/gastro.js":function(module,exports,require){
 "use strict";
 // Station Life, first slice. All prices are game-model cents, not historical price claims.
+const coffee=require('./coffee-story');
 const RULES={COFFEE:{name:"Kawa",cost:60,prices:[150,200,250],defaultPrice:200,life:14,capacity:100,equipment:90000,base:13},HOTDOG:{name:"Hot dog",cost:115,prices:[220,280,340],defaultPrice:280,life:2,capacity:60,equipment:55000,base:10}};
 const IDS=Object.keys(RULES),need=(v,m)=>{if(!v)throw Error(m)},int=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const total=(xs,fn)=>xs.reduce((a,x)=>a+fn(x),0);
 function init(){return {version:1,enabled:false,enabledDay:null,hotdog:false,hotdogDue:null,items:Object.fromEntries(IDS.map(id=>[id,{price:RULES[id].defaultPrice,batches:[]}]))};}
-function ready(s,id){return id==="COFFEE"?s.assets.coffee:s.gastro.hotdog;}
-function due(s,id){return id==="COFFEE"?s.assets.coffeeDue:s.gastro.hotdogDue;}
+function ready(s,id){return id==="COFFEE"?s.assets.coffee||coffee.rental(s):s.gastro.hotdog;}
+function due(s,id){return id==="COFFEE"?(s.assets.coffeeDue??(coffee.status(s)?.route==="RENT"&&s.day===6?7:null)):s.gastro.hotdogDue;}
 function count(q){return total(q.batches,b=>b.qty);}
 function open(s){const g=s.gastro;if(g.hotdogDue!==null&&g.hotdogDue<=s.day){g.hotdog=true;g.hotdogDue=null;}}
-function status(s){const g=s.gastro;return {enabled:g.enabled,items:IDS.map(id=>{const r=RULES[id],q=g.items[id],stock=count(q);return {id,name:r.name,price:q.price,prices:r.prices,cost:r.cost,capacity:r.capacity,stock,expired:total(q.batches.filter(b=>b.expires<s.day),b=>b.qty),expires:q.batches[0]?.expires??null,ready:ready(s,id),due:due(s,id),equipment:r.equipment,canInvest:s.phase==="DECISION"&&g.enabled&&!s.payableDue&&!ready(s,id)&&due(s,id)===null&&s.cash>=r.equipment&&s.day<s.progression.horizon,canBuy:s.phase==="DECISION"&&g.enabled&&(ready(s,id)||due(s,id)!==null)&&s.cash>=r.cost&&stock<r.capacity};})};}
+function status(s){const g=s.gastro;return {enabled:g.enabled,items:IDS.map(id=>{const r=RULES[id],q=g.items[id],stock=count(q);return {id,name:r.name,price:q.price,prices:r.prices,cost:r.cost,bulk:coffee.quote(s,id),rented:id==='COFFEE'&&coffee.rental(s),capacity:r.capacity,stock,expired:total(q.batches.filter(b=>b.expires<s.day),b=>b.qty),expires:q.batches[0]?.expires??null,ready:ready(s,id),due:due(s,id),equipment:r.equipment,canInvest:s.phase==="DECISION"&&g.enabled&&!s.payableDue&&!ready(s,id)&&due(s,id)===null&&s.cash>=r.equipment&&s.day<s.progression.horizon,canBuy:s.phase==="DECISION"&&g.enabled&&(ready(s,id)||due(s,id)!==null)&&s.cash>=r.cost&&stock<r.capacity};})};}
 function act(s,a,h){const g=s.gastro;if(a.type==="gastro_enable"){need(!g.enabled,"Gastronomia już aktywna");g.enabled=true;g.enabledDay=s.day;return;}
  need(g.enabled&&IDS.includes(a.item),"Gastronomia lub produkt niedostępny");
  const id=a.item,r=RULES[id],q=g.items[id];
  if(a.type==="gastro_price"){need(r.prices.includes(a.price),"Nieprawidłowa cena gastronomii");q.price=a.price;return;}
  if(a.type==="gastro_equipment"){need(!s.payableDue&&s.day<s.progression.horizon&&!ready(s,id)&&due(s,id)===null,"Inwestycja niedostępna");h.spend("gastro_equipment_"+id,r.equipment);s.assets.equipmentValue+=r.equipment;if(id==="COFFEE")s.assets.coffeeDue=s.day+1;else g.hotdogDue=s.day+1;return;}
- if(a.type==="gastro_buy"){need(ready(s,id)||due(s,id)!==null,"Najpierw wyposażenie");need(int(a.quantity,1,r.capacity-count(q)),"Przekroczono pojemność magazynu");h.spend("gastro_buy_"+id,a.quantity*r.cost);q.batches.push({qty:a.quantity,day:s.day,expires:s.day+r.life-1,ledgerSeq:s.ledger.length});return;}
+ if(a.type==="gastro_buy"){need(ready(s,id)||due(s,id)!==null,"Najpierw wyposażenie");need(int(a.quantity,1,r.capacity-count(q)),"Przekroczono pojemność magazynu");const offer=a.supplier===undefined||a.supplier==="STANDARD"?null:coffee.quote(s,id);need(a.supplier===undefined||a.supplier==="STANDARD"||offer&&a.supplier===offer.id&&a.quantity>=offer.min,"Oferta hurtowa niedostępna");const cost=offer?.cost??r.cost;h.spend("gastro_buy_"+(offer?"bulk_":"")+id,a.quantity*cost);q.batches.push({qty:a.quantity,day:s.day,expires:s.day+r.life-1,ledgerSeq:s.ledger.length,...(offer?{unitCost:cost}:{})});return;}
  throw Error("Nieznana akcja gastronomii");
 }
-function consume(q,n){let left=n;while(left){const b=q.batches[0],take=Math.min(left,b.qty);b.qty-=take;left-=take;if(!b.qty)q.batches.shift();}}
+function consume(q,n,base){let left=n,cost=0;while(left){const b=q.batches[0],take=Math.min(left,b.qty);cost+=take*(b.unitCost??base);b.qty-=take;left-=take;if(!b.qty)q.batches.shift();}return cost;}
 function sell(s,limit,fuel,shopBoost,h){
  if(!s.gastro.enabled)return null;
  let remaining=Math.max(0,Math.floor(limit/2));const items={};
- for(const id of IDS){const r=RULES[id],q=s.gastro.items[id],expired=total(q.batches.filter(b=>b.expires<s.day),b=>b.qty);q.batches=q.batches.filter(b=>b.expires>=s.day);
-  const wasteCost=expired*r.cost;
+ for(const id of IDS){const r=RULES[id],q=s.gastro.items[id],old=q.batches.filter(b=>b.expires<s.day),expired=total(old,b=>b.qty);q.batches=q.batches.filter(b=>b.expires>=s.day);
+  const wasteCost=total(old,b=>b.qty*(b.unitCost??r.cost));
   const want=ready(s,id)?Math.max(0,Math.round((r.base+fuel/300)*(0.65+s.reputation/100)*(r.defaultPrice/q.price)*shopBoost)):0;
-  const sold=Math.min(want,count(q),remaining);remaining-=sold;consume(q,sold);
-  const revenue=sold*q.price,cogs=sold*r.cost;
+  const sold=Math.min(want,count(q),remaining);remaining-=sold;
+  const revenue=sold*q.price,cogs=consume(q,sold,r.cost);
   if(sold){h.book("gastro_sales_"+id,revenue,revenue);h.book("gastro_cogs_"+id,cogs);}
   if(expired)h.book("gastro_waste_"+id,wasteCost);
   items[id]={demand:want,sold,price:q.price,revenue,cogs,expired,wasteCost};
  }
  return {items,sold:total(Object.values(items),x=>x.sold),revenue:total(Object.values(items),x=>x.revenue),cogs:total(Object.values(items),x=>x.cogs+x.wasteCost)};
 }
-function value(s){return Math.floor(total(IDS,id=>total(s.gastro.items[id].batches.filter(b=>b.expires>=s.day),b=>b.qty*RULES[id].cost))/2);}
+function value(s){return Math.floor(total(IDS,id=>total(s.gastro.items[id].batches.filter(b=>b.expires>=s.day),b=>b.qty*(b.unitCost??RULES[id].cost)))/2);}
 function validate(s){
  const g=s.gastro;need(g&&g.version===1&&typeof g.enabled==="boolean"&&typeof g.hotdog==="boolean"&&!(g.hotdog&&g.hotdogDue!==null),"Gastronomia");
  need(g.enabled?int(g.enabledDay,1,s.day):g.enabledDay===null,"Aktywacja gastronomii");
@@ -4382,20 +4385,24 @@ function validate(s){
  for(const id of IDS){
   const r=RULES[id],q=g.items[id],rows=type=>ledger.filter(l=>l.type==="gastro_"+type+"_"+id);
   need(q&&r.prices.includes(q.price)&&Array.isArray(q.batches)&&count(q)<=r.capacity,"Stan gastronomii");
-  const purchases=rows("buy"),bySeq=new Map(purchases.map(l=>[l.seq,l]));let previous=0;
-  for(const batch of q.batches){const l=bySeq.get(batch.ledgerSeq);need(int(batch.qty,1,r.capacity)&&int(batch.day,1,s.day)&&batch.expires===batch.day+r.life-1&&batch.ledgerSeq>previous&&l&&l.day===batch.day&&batch.qty<=l.amount/r.cost,"Partia składników");previous=batch.ledgerSeq;}
-  need(purchases.every(l=>l.amount>0&&l.amount%r.cost===0&&l.cashDelta===-l.amount),"Zakup składników");
+  const purchases=[...rows("buy"),...rows("buy_bulk")].sort((a,b)=>a.seq-b.seq);
   const sold=rows("sales"),cogs=rows("cogs"),waste=rows("waste"),equip=rows("equipment");
   need(equip.length<=1&&equip.every(l=>l.amount===r.equipment&&l.cashDelta===-l.amount),"Wyposażenie gastronomii");
   if(id==="HOTDOG")need(equip.length===(g.hotdog||g.hotdogDue!==null?1:0),"Własność grilla");
   need(sold.every(l=>l.cashDelta===l.amount)&&[...cogs,...waste].every(l=>l.cashDelta===0),"Księga gastronomii");
-  const reports=s.dailyReports.map(d=>({day:d.day,item:d.gastro?.items?.[id]})).filter(x=>x.item);
-  let soldQty=0,wasteQty=0;
-  for(const {day,item:x} of reports){need(["demand","sold","price","revenue","cogs","expired","wasteCost"].every(k=>int(x[k]))&&r.prices.includes(x.price)&&x.sold<=x.demand&&x.revenue===x.sold*x.price&&x.cogs===x.sold*r.cost&&x.wasteCost===x.expired*r.cost,"Raport produktu");
+  const reports=s.dailyReports.map(d=>({day:d.day,item:d.gastro?.items?.[id]})).filter(x=>x.item),sim={batches:[]};
+  const add=l=>{const bulk=l.type==="gastro_buy_bulk_"+id,offer=bulk?coffee.quote(s,id,l.day):null,cost=offer?.cost??r.cost;need(!bulk||offer,"Brak umowy hurtowej");need(l.amount>0&&l.amount%cost===0&&l.cashDelta===-l.amount&&(!bulk||l.amount/cost>=offer.min),"Zakup składników");sim.batches.push({qty:l.amount/cost,day:l.day,expires:l.day+r.life-1,ledgerSeq:l.seq,...(bulk?{unitCost:cost}:{})});need(count(sim)<=r.capacity,"Pojemność partii");};
+  let pos=0,allRevenue=0,allCogs=0,allWaste=0;
+  for(const {day,item:x} of reports){
+   while(pos<purchases.length&&purchases[pos].day<=day)add(purchases[pos++]);
+   const old=sim.batches.filter(b=>b.expires<day),expired=total(old,b=>b.qty),wc=total(old,b=>b.qty*(b.unitCost??r.cost));sim.batches=sim.batches.filter(b=>b.expires>=day);
+   need(["demand","sold","price","revenue","cogs","expired","wasteCost"].every(k=>int(x[k]))&&r.prices.includes(x.price)&&x.sold<=x.demand&&x.sold<=count(sim)&&x.revenue===x.sold*x.price&&x.expired===expired&&x.wasteCost===wc&&x.cogs===consume(sim,x.sold,r.cost),"Raport FIFO produktu");
    need(total(sold.filter(l=>l.day===day),l=>l.amount)===x.revenue&&total(cogs.filter(l=>l.day===day),l=>l.amount)===x.cogs&&total(waste.filter(l=>l.day===day),l=>l.amount)===x.wasteCost,"Księga produktu");
-   soldQty+=x.sold;wasteQty+=x.expired;}
-  need(total(purchases,l=>l.amount)/r.cost===count(q)+soldQty+wasteQty,"Bilans składników");
-  need(total(sold,l=>l.amount)===total(reports,x=>x.item.revenue)&&total(cogs,l=>l.amount)===soldQty*r.cost&&total(waste,l=>l.amount)===wasteQty*r.cost,"Bilans księgi gastronomii");
+   allRevenue+=x.revenue;allCogs+=x.cogs;allWaste+=x.wasteCost;
+  }
+  while(pos<purchases.length)add(purchases[pos++]);
+  need(JSON.stringify(sim.batches)===JSON.stringify(q.batches),"Bilans partii FIFO");
+  need(total(sold,l=>l.amount)===allRevenue&&total(cogs,l=>l.amount)===allCogs&&total(waste,l=>l.amount)===allWaste,"Bilans księgi gastronomii");
   if(!g.enabled)need(!purchases.length&&!equip.length&&!reports.length&&!q.batches.length,"Nieaktywna gastronomia");
  }
  for(const d of s.dailyReports){const x=d.gastro;if(g.enabled&&d.day>=g.enabledDay)need(x,"Brak raportu gastronomii");if(x){need(g.enabled&&d.day>=g.enabledDay&&x.sold===total(IDS,id=>x.items[id].sold)&&x.revenue===total(IDS,id=>x.items[id].revenue)&&x.cogs===total(IDS,id=>x.items[id].cogs+x.items[id].wasteCost),"Raport gastronomii");}}
@@ -4531,6 +4538,65 @@ function validate(s){
 }
 function status(s){const x=get(s);return x?{stage:x.stage,route:x.route,start:START,end:END,outcome:x.outcome}:null;}
 module.exports={open,choice,choose,validate,status,modifiers};
+},
+"src/coffee-story.js":function(module,exports,require){
+"use strict";
+// ARC_004: offers, actual equipment and FIFO stock; no guaranteed income.
+const ID="ARC_004",OFFER=6,RENT=9000,RENT_START=7,RENT_END=13,TERMS=7,UNTIL=16,REVIEW=17;
+const get=s=>s.director.instances.find(x=>x.arcId===ID),need=(v,m)=>{if(!v)throw Error(m)};
+const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),money=n=>(n/100).toFixed(2).replace(".",",")+" zł";
+const DEALS={HALINA:{name:"Halina – rabat ilościowy",COFFEE:[52,20],HOTDOG:[100,20]},REGIONAL:{name:"Hurtownia regionalna",COFFEE:[48,40],HOTDOG:[95,30]}};
+function rental(s,day=s.day){return get(s)?.route==="RENT"&&day>=RENT_START&&day<=RENT_END;}
+function quote(s,id,day=s.day){const x=get(s),d=DEALS[x?.supplier];if(!d||day<TERMS||day>UNTIL||!d[id])return null;const [cost,min]=d[id];return {id:x.supplier,name:d.name,cost,min,until:UNTIL};}
+function summary(s){
+ const x=get(s),rows=s.dailyReports.filter(r=>r.day>=OFFER&&r.day<REVIEW),food=rows.map(r=>r.gastro).filter(Boolean);
+ const discounted=s.ledger.filter(l=>l.type.startsWith("gastro_buy_bulk_")&&l.day>=TERMS&&l.day<=UNTIL);
+ return {sold:sum(food,q=>q.sold),revenue:sum(food,q=>q.revenue),cogs:sum(food,q=>q.cogs),waste:sum(food,q=>sum(Object.values(q.items),v=>v.expired)),rental:x.route==="RENT"?RENT:0,bulkOrders:discounted.length,savings:sum(discounted,l=>{const id=l.type.slice("gastro_buy_bulk_".length),q=quote(s,id,l.day);return l.amount/q.cost*((id==="COFFEE"?60:115)-q.cost);})};
+}
+function open(s,h){
+ let x=get(s);
+ if(!x&&s.day===OFFER&&s.progression.horizon>=REVIEW){x={id:ID+":1",arcId:ID,stage:"OFFER",due:OFFER,history:[],route:null,supplier:null,outcome:null};s.director.instances.push(x);h.emit("coffee_offer",{instanceId:x.id},["NPC_018","NPC_008","NPC_002"]);}
+ if(x?.stage==="WAIT"&&s.day===REVIEW){x.stage="REVIEW";x.outcome=summary(s);h.emit("coffee_review",{instanceId:x.id,...x.outcome},["NPC_018","NPC_008","NPC_002"]);}
+}
+function choice(s){
+ const x=get(s);if(!x||s.phase!=="DECISION"||x.due>s.day)return null;
+ let title,body,options;
+ const opt=(id,label,available=true)=>({id,label,available,...(!available?{reason:"Brak środków lub wyposażenie już dostępne"}:{})});
+ if(x.stage==="OFFER"){
+  title="Kawa na trasie";body="Halina: Kierowcy pytają o coś ciepłego. Mogę sprzedać wam ekspres albo urządzenie do hot dogów. Jeśli nie chcecie inwestować, wynajmę ekspres na tydzień. Grażyna ostrzega: bez składników i klientów nie będzie utargu. Urządzenia kupione lub wynajęte w tej rozmowie będą dostępne od jutra.";
+  options=[opt("COFFEE","Kup ekspres · 900 zł",!s.assets.coffee&&s.assets.coffeeDue===null&&!s.payableDue&&s.cash>=90000),opt("HOTDOG","Kup urządzenie do hot dogów · 550 zł",!s.gastro.hotdog&&s.gastro.hotdogDue===null&&!s.payableDue&&s.cash>=55000),opt("RENT","Wynajmij ekspres na 7 dni · 90 zł",!s.assets.coffee&&s.assets.coffeeDue===null&&s.cash>=RENT),opt("DEAL","Tylko negocjuj dostawy"),opt("DECLINE","Nie podejmuj teraz współpracy")];
+ }else if(x.stage==="TERMS"){
+  title="Halina ma kontrofertę";body="Możesz nadal kupować pojedyncze porcje po zwykłej cenie. Halina obniży ceny przy większej partii, a hurtownia regionalna proponuje jeszcze niższą cenę, ale większe minimum. Oferta obowiązuje do 16 lutego. Nie ma obowiązku zakupu; niesprzedane składniki pozostaną na stanie i mogą się przeterminować.";
+  options=[opt("HALINA","Halina: kawa 0,52 zł / min. 20; hot dog 1,00 zł / min. 20"),opt("REGIONAL","Regionalna: kawa 0,48 zł / min. 40; hot dog 0,95 zł / min. 30"),opt("DECLINE","Pozostań przy zwykłych zakupach")];
+ }else if(x.stage==="REVIEW"){
+  const q=x.outcome;title="Halina wraca po rozliczenie";body="Lusia: Od rozmowy sprzedaliśmy "+q.sold+" porcji. Przychód "+money(q.revenue)+", koszt zużycia i odpisów "+money(q.cogs)+", najem "+money(q.rental)+". Marża po tych kosztach "+money(q.revenue-q.cogs-q.rental)+" (bez inwestycji i zwykłych kosztów). Oszczędność na zakupach hurtowych "+money(q.savings)+"; nie jest to dodatkowy przychód. Odpisano "+q.waste+" porcji. Festyn już niedługo.";
+  options=[opt("COMPLETE","Zachowaj wynik i przygotuj się do festynu")];
+ }else return null;
+ return {instanceId:x.id,arcId:ID,stage:x.stage,title,body,options};
+}
+function choose(s,a,h){
+ const x=get(s),c=choice(s),o=c?.options.find(o=>o.id===a.option&&o.available);need(o&&a.instanceId===x.id&&a.stage===x.stage,"Nieaktualna decyzja gastronomii");
+ const factId=h.emit("story_choice",{instanceId:x.id,arcId:ID,stage:x.stage,option:o.id},["NPC_018","NPC_008","NPC_002"]);x.history.push({stage:x.stage,option:o.id,day:s.day,factId});
+ if(x.stage==="OFFER"){
+  x.route=o.id;if(o.id==="DECLINE"){x.stage="DONE";x.due=null;return;}
+  if(["COFFEE","HOTDOG","RENT"].includes(o.id)){if(!s.gastro.enabled)h.gastro({type:"gastro_enable"});if(o.id==="RENT")h.expense("coffee_rental",RENT);else h.gastro({type:"gastro_equipment",item:o.id});}
+  x.stage="TERMS";x.due=TERMS;
+ }else if(x.stage==="TERMS"){x.supplier=o.id;x.stage="WAIT";x.due=REVIEW;}
+ else{x.stage="DONE";x.due=null;}
+}
+function validate(s){
+ const x=get(s),rent=s.ledger.filter(l=>l.type==="coffee_rental");
+ if(!x){need(!rent.length,"Brak historii najmu");return;}
+ need(x.id===ID+":1"&&s.day>=OFFER&&s.progression.horizon>=REVIEW&&["OFFER","TERMS","WAIT","REVIEW","DONE"].includes(x.stage),"Stan kawy na trasie");
+ need(Array.isArray(x.history)&&x.history.length<=3&&x.history.every((h,i)=>{const f=s.facts[h.factId-1];return h.stage===["OFFER","TERMS","REVIEW"][i]&&h.day===[OFFER,TERMS,REVIEW][i]&&f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.option===h.option&&f.story?.stage===h.stage&&f.day===h.day;}),"Historia kawy");
+ need(x.route===(x.history[0]?.option??null)&&[null,"COFFEE","HOTDOG","RENT","DEAL","DECLINE"].includes(x.route)&&x.supplier===(x.history[1]?.option??null)&&[null,"HALINA","REGIONAL","DECLINE"].includes(x.supplier)&&(!x.history[2]||x.history[2].option==="COMPLETE"),"Ścieżka kawy");
+ need(x.stage==="OFFER"?x.due===OFFER&&!x.route:x.stage==="TERMS"?x.due===TERMS&&x.history.length===1&&x.route!=="DECLINE":x.stage==="WAIT"?x.due===REVIEW&&x.history.length===2:x.stage==="REVIEW"?x.due===REVIEW&&x.history.length===2&&s.day>=REVIEW:x.due===null&&(x.route==="DECLINE"?x.history.length===1:x.history.length===3),"Etap kawy");
+ need(rent.length===Number(x.route==="RENT")&&rent.every(l=>l.day===OFFER&&l.amount===RENT&&l.cashDelta===-RENT),"Najem ekspresu");
+ if(["COFFEE","HOTDOG"].includes(x.route))need(s.ledger.some(l=>l.type==="gastro_equipment_"+x.route&&l.day===OFFER),"Zakup z historii");
+ if(x.history.length===3||x.stage==="REVIEW")need(JSON.stringify(x.outcome)===JSON.stringify(summary(s)),"Rozliczenie kawy");else need(x.outcome===null,"Przedwczesny wynik kawy");
+}
+function status(s){const x=get(s);return x?{stage:x.stage,route:x.route,supplier:x.supplier,rentalUntil:x.route==="RENT"?RENT_END:null,outcome:x.outcome}:null;}
+module.exports={open,choice,choose,validate,status,rental,quote};
 }};const cache={};function load(id){if(cache[id])return cache[id].exports;if(!mods[id])throw Error('Missing module '+id);const m=cache[id]={exports:{}};mods[id](m,m.exports,req=>{const parts=id.split('/');parts.pop();for(const x of req.split('/')){if(x==='..')parts.pop();else if(x!=='.')parts.push(x)}let resolved=parts.join('/');if(!mods[resolved])resolved+='.js';return load(resolved)});return m.exports}window.NR={engine:load('src/engine.js'),story:load('src/narrative.js'),news:load('src/news.js'),config:load('config/economy_1998.json')};})();</script><script>window.NR_ASSETS={"assets/1998/background/npc_003_workshop_1998.webp":"assets/1998/background/npc_003_workshop_1998.webp","assets/1998/background/station_001_exterior_1998_blankboard.webp":"assets/1998/background/station_001_exterior_1998_blankboard.webp","assets/1998/background/station_001_lusia_office_1998.webp":"assets/1998/background/station_001_lusia_office_1998.webp","assets/1998/background/station_001_rysiek_office_1998.webp":"assets/1998/background/station_001_rysiek_office_1998.webp","assets/1998/background/station_001_shop_1998.webp":"assets/1998/background/station_001_shop_1998.webp","assets/1998/brand/orbita_logo_1998.webp":"assets/1998/brand/orbita_logo_1998.webp","assets/1998/interview/npc_001_interview_1998.webp":"assets/1998/interview/npc_001_interview_1998.webp","assets/1998/interview/npc_002_interview_1998.webp":"assets/1998/interview/npc_002_interview_1998.webp","assets/1998/interview/npc_003_interview_1998.webp":"assets/1998/interview/npc_003_interview_1998.webp","assets/1998/portrait/npc_001_angry_1998.webp":"assets/1998/portrait/npc_001_angry_1998.webp","assets/1998/portrait/npc_001_confident_1998.webp":"assets/1998/portrait/npc_001_confident_1998.webp","assets/1998/portrait/npc_001_nervous_1998.webp":"assets/1998/portrait/npc_001_nervous_1998.webp","assets/1998/portrait/npc_001_reassuring_1998.webp":"assets/1998/portrait/npc_001_reassuring_1998.webp","assets/1998/portrait/npc_002_irritated_1998.webp":"assets/1998/portrait/npc_002_irritated_1998.webp","assets/1998/portrait/npc_002_neutral_1998.webp":"assets/1998/portrait/npc_002_neutral_1998.webp","assets/1998/portrait/npc_002_sarcastic_1998.webp":"assets/1998/portrait/npc_002_sarcastic_1998.webp","assets/1998/portrait/npc_002_skeptical_1998.webp":"assets/1998/portrait/npc_002_skeptical_1998.webp","assets/1998/portrait/npc_003_facepalm_1998.webp":"assets/1998/portrait/npc_003_facepalm_1998.webp","assets/1998/portrait/npc_003_neutral_1998.webp":"assets/1998/portrait/npc_003_neutral_1998.webp","assets/1998/portrait/npc_003_satisfied_1998.webp":"assets/1998/portrait/npc_003_satisfied_1998.webp","assets/1998/portrait/npc_003_shocked_1998.webp":"assets/1998/portrait/npc_003_shocked_1998.webp","assets/1998/reference/npc_001_reference_1998.webp":"assets/1998/reference/npc_001_reference_1998.webp","assets/1998/reference/npc_002_reference_1998.webp":"assets/1998/reference/npc_002_reference_1998.webp","assets/1998/reference/npc_003_reference_1998.webp":"assets/1998/reference/npc_003_reference_1998.webp"};</script><script>'use strict';
 const {engine:E,story:N,news:NTV,config:C}=window.NR;const P=E.PRODUCTS;const names=['PB95','ON','Towar sklepowy'];const name=p=>names[P.indexOf(p)]||p;const unit=p=>p===P[2]?'szt.':'l';const fmt=n=>(n/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';const num=n=>n.toLocaleString('pl-PL');const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const attr=esc;const key='na-rezerwie:0.3.4:campaign';const root=document.querySelector('#app');let s,tab='station',message='',isError=false,storageOK=true,interviewId=null;const asset=p=>window.NR_ASSETS['assets/1998/'+p]||'';const date=d=>new Date(Date.UTC(1998,1,d)).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});const done=()=>s.phase!=='DECISION';const tabs=[['station','Stacja'],['supply','Hurtownia'],['shop','Sklep'],['market','Giełda'],['service','Serwis'],['finance','Finanse'],['network','Ekspansja'],['city','Miasto'],['ntv','NTV'],['story','Rozmowy'],['reports','Raporty']];const backgrounds={station:'station_001_exterior_1998_blankboard',supply:'station_001_rysiek_office_1998',shop:'station_001_shop_1998',market:'station_001_rysiek_office_1998',service:'npc_003_workshop_1998',finance:'station_001_lusia_office_1998',network:'station_001_rysiek_office_1998',story:'station_001_rysiek_office_1998',reports:'station_001_lusia_office_1998'};
 function fresh(seed){return E.createGame(seed)}function persist(){try{localStorage.setItem(key,E.save(s));storageOK=true}catch{storageOK=false}}function boot(){try{const raw=localStorage.getItem(key);if(raw){s=E.load(raw);message='Wczytano ostatni zapis.'}else s=fresh(42)}catch{storageOK=false;s=fresh(42);message='Zapis niedostępny lub niezgodny. Rozpoczęto kampanię z ziarnem 42.'}persist();guideLoad();render()}
@@ -4582,8 +4648,8 @@ function gastroPanel(){const v=E.gastroStatus(s);if(!v.enabled)return '<div clas
  const last=s.dailyReports.at(-1)?.gastro;
  return '<div class="section"><h3>Gastronomia · Halina Smakowska</h3><p class="muted">Składniki odbierasz od razu z lokalnej hurtowni. Wspólna przepustowość sklepu, najpierw do połowy stanowiska dla gastronomii. Przeterminowane składniki są odpisywane przed sprzedażą.</p>'+v.items.map(x=>{
  const pic=asset(x.id==='COFFEE'?'icons/prd_01_coffee_1998.webp':'icons/prd_02_hotdog_1998.webp');
- const qty=Math.max(0,Math.min(x.id==='COFFEE'?20:10,x.capacity-x.stock,Math.floor(s.cash/x.cost)));
- return '<article class="section"><div class="row spread"><strong>'+esc(x.name)+'</strong><strong>'+fmt(x.price)+'</strong></div>'+(pic?'<img src="'+attr(pic)+'" alt="" style="width:72px;height:72px;object-fit:contain">':'')+'<p>Zapas: '+x.stock+' / '+x.capacity+' porcji'+(x.expired?' · do odpisania: '+x.expired:'')+(x.expires!==null?' · najstarsza partia do '+date(x.expires):'')+'</p><p>Wyposażenie: '+(x.ready?'gotowe':x.due!==null?'montaż '+date(x.due):'brak')+'</p>'+(!x.ready&&x.due===null?a('Kup wyposażenie · '+fmt(x.equipment),'gastro_equipment',{item:x.id},!x.canInvest,'small'):'')+'<div class="actions">'+x.prices.map(price=>a(fmt(price)+(price===x.price?' ✓':''),'gastro_price',{item:x.id,price},price===x.price,'small')).join('')+(qty?a('Kup '+qty+' porcji · '+fmt(qty*x.cost),'gastro_buy',{item:x.id,quantity:qty},!x.canBuy,'small'):'')+'</div>'+(last?.items[x.id]?'<p class="muted">Wczoraj: '+last.items[x.id].sold+' sprzedanych · '+last.items[x.id].expired+' odpisanych.</p>':'')+'</article>';
+ const qty=Math.max(0,Math.min(x.id==='COFFEE'?20:10,x.capacity-x.stock,Math.floor(s.cash/x.cost)));const bulk=x.bulk&&x.capacity-x.stock>=x.bulk.min&&s.cash>=x.bulk.min*x.bulk.cost;
+ return '<article class="section"><div class="row spread"><strong>'+esc(x.name)+'</strong><strong>'+fmt(x.price)+'</strong></div>'+(pic?'<img src="'+attr(pic)+'" alt="" style="width:72px;height:72px;object-fit:contain">':'')+'<p>Zapas: '+x.stock+' / '+x.capacity+' porcji'+(x.expired?' · do odpisania: '+x.expired:'')+(x.expires!==null?' · najstarsza partia do '+date(x.expires):'')+'</p><p>Wyposażenie: '+(x.ready?(x.rented?'wynajęte do 13 lutego':'gotowe'):x.due!==null?'montaż '+date(x.due):'brak')+'</p>'+(!x.ready&&x.due===null?a('Kup wyposażenie · '+fmt(x.equipment),'gastro_equipment',{item:x.id},!x.canInvest,'small'):'')+'<div class="actions">'+x.prices.map(price=>a(fmt(price)+(price===x.price?' ✓':''),'gastro_price',{item:x.id,price},price===x.price,'small')).join('')+(qty?a('Kup '+qty+' porcji · '+fmt(qty*x.cost),'gastro_buy',{item:x.id,quantity:qty},!x.canBuy,'small'):'')+(x.bulk?a(x.bulk.name+' · '+x.bulk.min+' porcji · '+fmt(x.bulk.min*x.bulk.cost),'gastro_buy',{item:x.id,quantity:x.bulk.min,supplier:x.bulk.id},!bulk||!x.canBuy,'small'):'')+'</div>'+(last?.items[x.id]?'<p class="muted">Wczoraj: '+last.items[x.id].sold+' sprzedanych · '+last.items[x.id].expired+' odpisanych.</p>':'')+'</article>';
  }).join('')+'</div>';
 }
 function market(){const offers=E.listOffers(s);return head('Giełda branżowa',`${offers.length} ofert`)+(offers.length?`<div class="stack">${offers.map(o=>`<article class="offer"><div class="row spread"><h3>${esc(o.label)}</h3><strong>${fmt(o.price)}</strong></div><p class="muted">Ważna do ${date(o.expires)} · ${o.negotiated?'Negocjowano':'Cena do rozmowy'}</p>${o.kind==='DISPENSER'?`<p>Stan: ${o.quality===null?'nieznany':o.quality+'/100'} · ${o.repairCost===null?'rezerwa na uruchomienie '+fmt(o.riskReserve):'naprawa '+fmt(o.repairCost)}</p>`:''}<div class="actions">${a('Negocjuj','offer_negotiate',{offerId:o.id},o.negotiated,'small')}${o.kind==='DISPENSER'?a('Oględziny 150 zł','offer_inspect',{offerId:o.id},o.inspected||s.cash<15000,'small'):''}${a('Kup','offer_buy',{offerId:o.id},!o.available,'small primary')}${a('Odrzuć','offer_decline',{offerId:o.id},false,'small')}</div></article>`).join('')}</div>`:'<p>Brak aktualnych ofert. Sprawdzaj w kolejnych dniach.</p>')+`<h3 style="margin-top:12px">Modernizacje</h3>${s.opportunities.upgrades.length?table(['Rodzaj','Koszt','Status'],s.opportunities.upgrades.map(u=>[u.kind==='DISPENSER'?'Dystrybutor':'Regały',fmt(u.cost),u.installed?'Uruchomione':'Montaż '+date(u.dueDay)])):'<p class="muted">Brak zakupionych modernizacji.</p>'}`}
@@ -4592,7 +4658,7 @@ function repairProgress(d){const j=d.job;if(!j)return '';const names={'NPC_003':
 function repairChoices(d){if(d.job)return repairProgress(d);const repair=d.repairOffers.filter(o=>o.available||o.reason==='Brak gotówki');const inspect=d.actions.find(x=>x.kind==='inspection');const cards=repair.map(o=>'<div class="section"><div class="row spread"><strong>'+esc(o.name)+'</strong><strong>'+fmt(o.cost)+'</strong></div><p class="muted">'+esc(o.specialty)+' · '+(o.dueDay-s.day)+' dni · stan po naprawie min. '+o.target+'%</p><p>Przyjazd '+date(o.startDay)+(o.partsDays?' · części '+date(o.partsDay):'')+' · gotowe '+date(o.dueDay)+'</p>'+a('Zleć naprawę','device_repair',{deviceId:d.id,providerId:o.providerId},!o.available,'small')+(!o.available?'<p class="muted">'+esc(o.reason)+'</p>':'')+'</div>').join('');return cards+(inspect?.available?a('Zleć badanie · '+fmt(inspect.cost),'device_inspect',{deviceId:d.id},false,'small'):'')+(!cards&&!inspect?.available?'<p class="muted">'+esc(inspect?.reason||'Nie wymaga zlecenia')+'</p>':'')}
 function service(){const t=E.technicalStatus(s);return head('Warsztat Majstra')+`<form data-form="policy" class="section stack"><label class="row"><input type="checkbox" name="enabled" ${t.auto?'checked':''} ${done()?'disabled':''}> Automatyczny serwis</label><div class="row"><label>Rezerwa (zł) <input name="reserve" type="number" min="0" max="100000000" step="0.01" value="${t.reserve/100}" required ${done()?'disabled':''}></label><button ${done()?'disabled':''}>Zapisz politykę</button></div><p class="muted">Maksymalnie jedno automatyczne zlecenie dziennie, zgodnie z rezerwą gotówki.</p></form><div class="stack">${E.listDevices(s).map(d=>`<article class="device"><div class="row spread"><h3>${esc(d.label)}</h3><span class="chip">${statuses[d.status]||esc(d.status)}</span></div><div class="row spread muted"><span>${d.year} · ${d.product==='BOTH'?'PB95 / ON':name(d.product)}</span><span>Stan: ${d.condition}%</span></div><div class="bar ${d.condition<45?'low':''}"><span style="width:${d.condition}%"></span></div><p>Badanie: ${date(d.dueDay)} (${d.daysRemaining} dni)</p>${repairChoices(d)}<details><summary class="muted">Historia (${d.history.length})</summary>${d.history.map(f=>`<p class="compact">Dzień ${f.day}: ${esc(f.type)} · ${fmt(f.device?.amount||0)}</p>`).join('')||'<p class="muted">Brak wpisów.</p>'}</details></article>`).join('')}</div><div class="section" style="margin-top:10px"><h3>Konserwacja ogólna</h3><form class="row" data-form="maintenance"><label>Punkty <input type="number" name="points" min="1" max="10" value="2" required ${done()?'disabled':''}></label><button ${done()||s.maintenanceDay===s.day?'disabled':''}>Zleć</button><output class="muted" data-cost="${C.operating.maintenance_cost_per_point}">${fmt(2*C.operating.maintenance_cost_per_point)}</output></form></div>`}
 function finance(){const r=E.cashRisk(s);return head('Biuro Lusi','Księga finansowa')+progressionPanel()+recoveryPanel()+riskPanel()+cashCasePanel()+weekendPanel()+fleetPanel()+`<div class="split">${mini('Dostępny kredyt',fmt(r.creditRemaining))}${mini('Wartość likwidacyjna',fmt(E.liquidation(s)))}${mini('Dzisiejsze zobowiązania',fmt(r.totalDue))}${mini('Kolejna rata',r.nextInstallmentDay===null?'Brak':date(r.nextInstallmentDay)+' · '+fmt(r.nextInstallmentAmount))}</div>${r.reserveWarning?'<p class="alert">Niska rezerwa gotówki. Sprawdź najbliższe wydatki.</p>':''}<div class="section" style="margin-top:10px"><h3>Kredyt</h3><form data-form="borrow" class="row"><label>Kwota (zł) <input type="number" name="amount" min="1000" step="1000" max="${r.creditRemaining/100}" value="1000" required ${done()||r.creditRemaining<100000?'disabled':''}></label><button ${done()||r.creditRemaining<100000?'disabled':''}>Pożycz</button></form><form data-form="repay" class="row" style="margin-top:8px"><label>Kwota (zł) <input type="number" name="amount" min="0.01" step="0.01" max="${Math.min(s.cash,s.debt)/100}" value="${Math.min(1000,s.cash/100,s.debt/100)}" required ${done()||!s.debt||!s.cash?'disabled':''}></label><button ${done()||!s.debt||!s.cash?'disabled':''}>Spłać</button></form></div><h3>Ostatnie operacje</h3>${table(['Dzień','Operacja','Gotówka Δ'],s.ledger.slice(-15).reverse().map(l=>[l.day,ledgerName(l.type),fmt(l.cashDelta)]))}`}
-const ledgerName=t=>({weekend_staff:'Dodatkowa obsada festynu',weekend_promo:'Promocja festynu',cash_shortage:'Niedobór kasowy',cash_shortage_audit:'Wyjaśnienie niedoboru',cash_shortage_training:'Szkolenie kasowe',cash_shortage_return:'Odzyskana gotówka',gastro_buy_COFFEE:'Składniki kawy',gastro_buy_HOTDOG:'Składniki hot dogów',gastro_sales_COFFEE:'Sprzedaż kawy',gastro_sales_HOTDOG:'Sprzedaż hot dogów',gastro_cogs_COFFEE:'Koszt kawy',gastro_cogs_HOTDOG:'Koszt hot dogów',gastro_waste_COFFEE:'Odpis kawy',gastro_waste_HOTDOG:'Odpis hot dogów',gastro_equipment_COFFEE:'Ekspres',gastro_equipment_HOTDOG:'Urządzenie do hot dogów',borrow:'Kredyt',repay:'Spłata',expense:'Wydatek',order_prepayment:'Przedpłata dostawy',capex:'Inwestycja',sales:'Sprzedaż',payroll:'Wynagrodzenia',fixed:'Koszty stałe',interest:'Odsetki',tax:'Podatek',principal:'Rata',branch_deposit:'Kaucja',branch_order:'Zamówienie oddziału',fleet_invoice:'Faktura flotowa',fleet_payment:'Wpłata od przewoźnika',fleet_cogs:'Koszt paliwa flotowego',risk_stake:'Ryzykowny interes',risk_return:'Rozliczenie interesu',risk_fine:'Kara',risk_counsel:'Pomoc prawna',recovery_capital:'Wkład Ryśka ze sprzedaży W124',recovery_fee:'Koszt ugody',arrears_payment:'Spłata zaległości'}[t]||t);
+const ledgerName=t=>({coffee_rental:'Najem ekspresu',gastro_buy_bulk_COFFEE:'Hurtowe składniki kawy',gastro_buy_bulk_HOTDOG:'Hurtowe składniki hot dogów',weekend_staff:'Dodatkowa obsada festynu',weekend_promo:'Promocja festynu',cash_shortage:'Niedobór kasowy',cash_shortage_audit:'Wyjaśnienie niedoboru',cash_shortage_training:'Szkolenie kasowe',cash_shortage_return:'Odzyskana gotówka',gastro_buy_COFFEE:'Składniki kawy',gastro_buy_HOTDOG:'Składniki hot dogów',gastro_sales_COFFEE:'Sprzedaż kawy',gastro_sales_HOTDOG:'Sprzedaż hot dogów',gastro_cogs_COFFEE:'Koszt kawy',gastro_cogs_HOTDOG:'Koszt hot dogów',gastro_waste_COFFEE:'Odpis kawy',gastro_waste_HOTDOG:'Odpis hot dogów',gastro_equipment_COFFEE:'Ekspres',gastro_equipment_HOTDOG:'Urządzenie do hot dogów',borrow:'Kredyt',repay:'Spłata',expense:'Wydatek',order_prepayment:'Przedpłata dostawy',capex:'Inwestycja',sales:'Sprzedaż',payroll:'Wynagrodzenia',fixed:'Koszty stałe',interest:'Odsetki',tax:'Podatek',principal:'Rata',branch_deposit:'Kaucja',branch_order:'Zamówienie oddziału',fleet_invoice:'Faktura flotowa',fleet_payment:'Wpłata od przewoźnika',fleet_cogs:'Koszt paliwa flotowego',risk_stake:'Ryzykowny interes',risk_return:'Rozliczenie interesu',risk_fine:'Kara',risk_counsel:'Pomoc prawna',recovery_capital:'Wkład Ryśka ze sprzedaży W124',recovery_fee:'Koszt ugody',arrears_payment:'Spłata zaległości'}[t]||t);
 function network(){const n=E.networkStatus(s),l=n.lease,b=n.branch;return head('NAFTOMAX i ekspansja')+table(['Paliwo','ORBITA','NAFTOMAX'],n.comparison.map(c=>[name(c.productId),fmt(c.player),fmt(c.rival)]))+`<p class="note">Rywal reaguje w kolejnej turze na politykę cenową.</p><div class="section"><h3>STATION_002 · Dzierżawa</h3>${b?`<p>${b.active?'Stacja działa':'Otwarcie '+date(b.openDay)} · zarządzanie automatyczne</p>${table(['Towar','Stan'],P.map(p=>[name(p),num(b.stock[p].quantity)+' '+unit(p)]))}<form data-form="branch" class="row"><label>Rezerwa (zł) <input name="reserve" type="number" min="0" step="0.01" max="100000000" value="${b.reserve/100}" required ${done()?'disabled':''}></label><button ${done()?'disabled':''}>Zapisz</button></form><p>Wynik ostatniego dnia oddziału: ${b.reports.length?fmt(b.reports.at(-1).contribution):'—'}</p>`:`<p>${l.window?'Oferta do '+date(l.window.expires):'Brak aktywnej oferty'}</p><div class="split">${mini('Kaucja',fmt(l.deposit))}${mini('Zatowarowanie',fmt(l.stockCost))}${mini('Wymagana gotówka',fmt(l.requiredCash))}${mini('Czynsz i płace / dzień',fmt(l.dailyRent+l.dailyPayroll))}</div><div class="actions">${a('Wydzierżaw drugą stację','lease_station',{},!l.available,'primary')}</div>${l.reason?`<p class="muted">${esc(l.reason)}</p>`:''}`}</div><p class="note">Druga stacja nie ma jeszcze indywidualnej kartoteki urządzeń ani odrębnych cen.</p>`}
 function storyPage(st){return head('Rozmowy i pamięć',`${st.interviews.length} wpisów`)+`<div class="stack">${st.interviews.slice().reverse().map(i=>`<div class="row spread"><div class="row"><img class="portrait" src="${asset(i.portrait)}" alt=""><div><strong>${esc(i.name)}</strong><div class="muted">Dzień ${i.day} · ${esc(i.kind)}</div></div></div>${button('Przeczytaj','interview',{id:i.id},false,'small')}</div>`).join('')||'<p>Komentarze pojawią się po decyzjach i wydarzeniach.</p>'}</div><h3 style="margin-top:14px">Pamięć bohaterów</h3>${st.characters.map(c=>`<details class="section"><summary>${esc(c.name)} · relacja ${c.relationship} · ${c.memory.length} wpisów</summary>${c.memory.slice().reverse().map(m=>`<p class="compact">Dzień ${m.day}: ${esc(m.title)}${m.option?' · '+m.option:''}</p>`).join('')}</details>`).join('')}`}
 function reportDetail(r){return `<div class="split">${mini('Przychód',fmt(r.revenue))}${mini('Wynik operacyjny dnia',fmt(r.profit))}${mini('Gotówka po rozliczeniu',fmt(r.cash))}${mini('Dług',fmt(r.debt))}</div>${table(['Towar','Sprzedano','Utracony popyt'],P.map(p=>[name(p),num(r.sales[p].sold)+' '+unit(p),num(r.sales[p].lostDemand)]))}${r.gastro?'<h3>Gastronomia</h3>'+table(['Produkt','Sprzedano','Odpisano','Przychód'],Object.entries(r.gastro.items).map(([id,x])=>[id==='COFFEE'?'Kawa':'Hot dog',x.sold,x.expired,fmt(x.revenue)]))+'<p>Koszt zużycia i odpisów: '+fmt(r.gastro.cogs)+'</p>':''}${r.otherIncome?`<p>Przychód pozaoperacyjny: ${fmt(r.otherIncome)}.</p>`:''}${r.riskFine?`<p>Kara: ${fmt(r.riskFine)}.</p>`:''}${r.fleet?`<p>Flota: ${num(r.fleet.sold)}/${num(r.fleet.target)} l · faktura ${fmt(r.fleet.revenue)} · koszt ${fmt(r.fleet.cogs)}.</p>`:''}${r.branch?`<p>Oddział: wynik ${fmt(r.branch.contribution)}, przychód ${fmt(r.branch.revenue)}.</p>`:''}<p class="muted">Koszt towaru ${fmt(r.cogs)} · płace ${fmt(r.payroll)} · koszty stałe ${fmt(r.fixed)} · odsetki ${fmt(r.interest)} · podatek modelowy ${fmt(r.taxProxy)}.</p>`}
@@ -4802,7 +4868,7 @@ function guideModal(q){
  }else if(kind==='recovery'){
   title='Ostatnia szansa ORBITY';label='Lusia · kryzys finansowy';body=art('cash')+'<p>Nie pokryliśmy wszystkich zobowiązań. Brakuje '+fmt(d.arrears)+'. Termin naprawczy: '+date(d.deadline)+'. Jeśli nie spłacisz zaległości, firma upadnie.</p><p>Rysiek może dobrowolnie sprzedać prywatnego Mercedesa; ugoda wydłuża czas, ale nie kasuje długu.</p>';actions=recoveryButtons(d,true)+manage('Sprawdź finanse','finance');
  }else if(kind==='storyline'){
-  title=d.title;label=d.arcId==='ARC_007'?'Wójt, Grażyna i Lusia · festyn':d.arcId==='ARC_006'?'Grażyna i Lusia · sprawa kasowa':d.arcId==='ARC_005'?'Telefon · historia ORBITY':'Andrzej Przewoźnik · historia ORBITY';const caseArt=d.arcId==='ARC_006'&&asset('scenes/ast_055_cash_discrepancy_1998.webp');body=(caseArt?'<img class="guide-image" src="'+attr(caseArt)+'" alt="Rozbieżność w kasie ORBITY">':art(d.arcId==='ARC_007'?'shop':d.arcId==='ARC_002'?'truck':'cash'))+'<p>'+esc(d.body)+'</p>'+d.options.filter(o=>o.quote).map(o=>'<p class="muted">'+esc(o.label)+' · marża względem dzisiejszego hurtu '+fmt(o.quote.margin)+'/l · '+o.quote.days+' dni · płatność 7 dni</p>').join('');actions=d.options.map(o=>a(o.label,'story_choice',{instanceId:d.instanceId,stage:d.stage,option:o.id},o.available===false,'primary')+(!o.available&&o.reason?'<p class="muted">'+esc(o.reason)+'</p>':'')).join('')+manage(d.arcId==='ARC_007'?'Przygotuj sklep':d.arcId==='ARC_002'?'Sprawdź zapas ON':'Sprawdź gotówkę',d.arcId==='ARC_007'?'shop':d.arcId==='ARC_002'?'supply':'finance')+(d.arcId==='ARC_007'?manage('Przygotuj paliwo','supply'):'');
+  title=d.title;label=d.arcId==='ARC_004'?'Halina, Grażyna i Lusia · gastronomia':d.arcId==='ARC_007'?'Wójt, Grażyna i Lusia · festyn':d.arcId==='ARC_006'?'Grażyna i Lusia · sprawa kasowa':d.arcId==='ARC_005'?'Telefon · historia ORBITY':'Andrzej Przewoźnik · historia ORBITY';const caseArt=d.arcId==='ARC_006'&&asset('scenes/ast_055_cash_discrepancy_1998.webp');body=(caseArt?'<img class="guide-image" src="'+attr(caseArt)+'" alt="Rozbieżność w kasie ORBITY">':art(['ARC_004','ARC_007'].includes(d.arcId)?'shop':d.arcId==='ARC_002'?'truck':'cash'))+'<p>'+esc(d.body)+'</p>'+d.options.filter(o=>o.quote).map(o=>'<p class="muted">'+esc(o.label)+' · marża względem dzisiejszego hurtu '+fmt(o.quote.margin)+'/l · '+o.quote.days+' dni · płatność 7 dni</p>').join('');actions=d.options.map(o=>a(o.label,'story_choice',{instanceId:d.instanceId,stage:d.stage,option:o.id},o.available===false,'primary')+(!o.available&&o.reason?'<p class="muted">'+esc(o.reason)+'</p>':'')).join('')+manage(['ARC_004','ARC_007'].includes(d.arcId)?'Przygotuj sklep':d.arcId==='ARC_002'?'Sprawdź zapas ON':'Sprawdź gotówkę',['ARC_004','ARC_007'].includes(d.arcId)?'shop':d.arcId==='ARC_002'?'supply':'finance')+(d.arcId==='ARC_007'?manage('Przygotuj paliwo','supply'):'');
  }else if(kind==='report'){
   title='Koniec dnia '+d.day;label='Raport sprzedaży';body='<div class="world-focus"><strong>'+(d.profit>=0?'Dzień na plusie: ':'Dzień na minusie: ')+fmt(d.profit)+'</strong>'+esc('Utracony popyt: '+num(d.sales[P[0]].lostDemand+d.sales[P[1]].lostDemand)+' l paliwa oraz '+num(d.sales[P[2]].lostDemand)+' szt. w sklepie.')+'</div>'+reportDetail(d);actions=ack(done()?'Zobacz zakończenie kampanii':'Rozpocznij dzień '+s.day);
  }else if(kind==='tech'){
