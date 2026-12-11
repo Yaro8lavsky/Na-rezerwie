@@ -1,6 +1,9 @@
 "use strict";
 // Editorial feed derived from an allowlist of public facts; never expose internal ledger or private story state.
 const headlines={
+ rival_price_war:['NAFTOMAX rozpoczyna obniżki','Waldemar Fortuna zmienia politykę cenową. Kierowcy obserwują pylony obu stacji.'],
+ rival_closed:['NAFTOMAX zamyka stację','Konkurencyjna stacja zakończyła sprzedaż. Kierowcy szukają alternatyw.'],
+ rival_upgrade:['NAFTOMAX inwestuje','Konkurent rozbudował wyposażenie i możliwości obsługi klientów.'],
  branch_opened:["ORBItA otwiera drugą stację","Nowy punkt sieci został uruchomiony. Lokalni kierowcy zyskali kolejne miejsce tankowania."],
  tech_fault:["Utrudnienia na stacji ORBITA","Jedno z urządzeń stacji wymaga interwencji technicznej."],
  tech_overdue:["Ograniczenia na ORBICIE","Jedno z urządzeń nie jest dostępne z powodu terminu badania."],

@@ -29,3 +29,6 @@ Implemented investment/rental offer, optional competing wholesale terms, variabl
 
 ## ARC_014
 Employee training linked to prior cash-case decisions, actual shop trial, promotion and bounded optional shop order delegation. See docs/NR-011B-Staff.md. Next autonomous NAFTOMAX and ARC_013; assets pending.
+
+## NAFTOMAX economy
+Autonomous price policy and independent daily cash simulation; public NTV facts. See docs/NR-011B-Rival.md. ARC_013 response scenario and balance tuning pending.
