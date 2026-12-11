@@ -26,3 +26,6 @@ Calendar festival with genuine demand and throughput changes, cost and results t
 
 ## ARC_004
 Implemented investment/rental offer, optional competing wholesale terms, variable FIFO cost and review before festyn. See docs/NR-011B-Coffee.md. Next ARC_014 staff development linked to cash-case history. Assets pending.
+
+## ARC_014
+Employee training linked to prior cash-case decisions, actual shop trial, promotion and bounded optional shop order delegation. See docs/NR-011B-Staff.md. Next autonomous NAFTOMAX and ARC_013; assets pending.
