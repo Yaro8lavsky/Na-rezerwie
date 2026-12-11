@@ -663,7 +663,7 @@ function validateTechnical(s) { const t = s.technical; need(t && Array.isArray(t
         need(u && d.id === `DISP_${u.offerId}` && d.kind === 'DISPENSER' && d.product === 'BOTH' && d.capacity === tech.TECH_RULES.upgradeDispenser.capacity && d.year === tech.TECH_RULES.upgradeDispenser.year, 'Powiązanie z zakupem');
     }
     integer(d.condition, 0, 100);
-    integer(d.dueDay, 1, 400);
+    integer(d.dueDay, 1, s.progression.horizon+400);
     need(typeof d.fault === 'boolean', 'Awaria');
     if (d.job !== null) {
         need(d.job && ['repair', 'inspection'].includes(d.job.kind) && typeof d.job.automatic === 'boolean', 'Zlecenie');
