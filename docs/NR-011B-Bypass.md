@@ -1,0 +1,3 @@
+# ARC_009 — Obwodnica Niedorzecza / 0.3.18
+
+Fictional 60-day pilot: announcement 46, opening 52, seven-day review 59. Main retail and shop demand -12% or -6% with 180 PLN signage; branch +15% including replenishment target; NAFTOMAX -6% through independent financial simulation. Fleet contract unchanged. Existing 30-day scenarios and saves past announcement are not retroactively changed. Public NTV facts, private decisions, branch comparison and closing chronicle. Before/after comparison not causal proof. Smoke results [{"route":"DECLINE","phase":"FINISHED","stations":2,"demand":11645,"branchSold":10237,"cash":1039813},{"route":"SIGN","phase":"FINISHED","stations":2,"demand":12440,"branchSold":9975,"cash":1004027}]. Full regression and physical browser pending.

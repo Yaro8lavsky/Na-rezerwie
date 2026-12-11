@@ -1,6 +1,8 @@
 "use strict";
 // Editorial feed derived from an allowlist of public facts; never expose internal ledger or private story state.
 const headlines={
+ road_announced:["Obwodnica Niedorzecza już za sześć dni","Władze zapowiadają zmianę przebiegu ruchu tranzytowego. Handel przy starej trasie przygotowuje się do zmian."],
+ road_opened:["Obwodnica otwarta","Kierowcy korzystają z nowej trasy. Punkty przy węźle zyskują na dostępności."],
  collision_damage:['Kolizja na stacji ORBITA','Po kolizji jedno stanowisko tankowania zostało wyłączone.'],
  rival_price_war:['NAFTOMAX rozpoczyna obniżki','Waldemar Fortuna zmienia politykę cenową. Kierowcy obserwują pylony obu stacji.'],
  rival_closed:['NAFTOMAX zamyka stację','Konkurencyjna stacja zakończyła sprzedaż. Kierowcy szukają alternatyw.'],

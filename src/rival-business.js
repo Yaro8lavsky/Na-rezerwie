@@ -1,6 +1,7 @@
 "use strict";
 // Autonomous rival, separate cash flow. Wholesale replenishment is just-in-time;
 // this model deliberately does not pretend to have a separate tank inventory.
+const road=require("./road-story");
 const {roll}=require("./opportunities"),P=["PRODUCT_001","PRODUCT_002"],BASE=[700,900],FIXED=30000,INVEST=75000;
 const need=(v,m)=>{if(!v)throw Error(m)},clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sum=a=>a.reduce((n,x)=>n+x,0);
 const initial=(seed,day,version=2)=>({version,started:day,initial:180000+roll(seed,1,913,160001),cash:180000+roll(seed,1,913,160001),arrears:0,closed:false,upgraded:false,history:[]});
@@ -20,11 +21,11 @@ function prices(seed,day,costs,prev,b){
  }
  return {id:"COMPANY_002",day,margins,prices};
 }
-function result(seed,b,r,player){
+function result(seed,b,r,player,traffic=10000){
  const mode=strategy(seed,r.day,b),sales={};
  for(const [i,p] of P.entries()){
   const cost=r.prices[p]-r.margins[p],price=r.prices[p];
-  const demand=Math.max(0,Math.round(BASE[i]*clamp(1+(player[p]-price)/price*2,.55,1.55)*(b.upgraded?1.12:1)*(0.9+roll(seed,r.day,920+i,201)/1000)));
+  const demand=Math.max(0,Math.round(BASE[i]*clamp(1+(player[p]-price)/price*2,.55,1.55)*(b.upgraded?1.12:1)*(0.9+roll(seed,r.day,920+i,201)/1000)*traffic/10000));
   const sold=b.closed?0:Math.min(demand,b.upgraded?1150:950);
   sales[p]={cost,price,sold,revenue:sold*price,cogs:sold*cost};
  }
@@ -35,7 +36,7 @@ function result(seed,b,r,player){
 }
 function settle(s){
  const b=s.network.rivalBusiness,r=s.network.rival;
- const row=result(s.seed,b,r,Object.fromEntries(P.map(p=>[p,s.market[p].price])));
+ const row=result(s.seed,b,r,Object.fromEntries(P.map(p=>[p,s.market[p].price])),road.factor(s,'rival',s.day));
  b.history.push(row);for(const k of ["cash","arrears","closed","upgraded"])b[k]=row[k];
  return row;
 }
@@ -45,7 +46,7 @@ function validate(s){
  const x=initial(s.seed,b.started,b.version);need(b.initial===x.initial&&b.history.length===Math.max(0,s.dailyReports.length-b.started+1),"Historia NAFTOMAX");
  for(const [i,row] of b.history.entries()){
   const day=b.started+i,report=s.dailyReports[day-1];need(row.day===day&&report?.rival?.day===day&&P.every(p=>Number.isSafeInteger(row.player[p])&&row.player[p]>0),"Dzień NAFTOMAX");
-  const expected=result(s.seed,x,report.rival,row.player);
+  const expected=result(s.seed,x,report.rival,row.player,road.factor(s,'rival',day));
   need(JSON.stringify(row)===JSON.stringify(expected),"Bilans NAFTOMAX");
   for(const k of ["cash","arrears","closed","upgraded"])x[k]=row[k];
  }
