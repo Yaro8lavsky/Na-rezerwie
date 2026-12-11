@@ -218,13 +218,15 @@ function pendingQty(p){return s.pendingOrders.filter(o=>o.productId===p).reduce(
 function stockTarget(p){return Math.max(C.products[P.indexOf(p)].base_demand,s.dailyReports.at(-1)?.sales[p]?.demand||0)}
 function attention(k){
  if(done())return '';
- const risk=E.cashRisk(s),devices=E.listDevices(s);
+ const risk=E.cashRisk(s),devices=E.listDevices(s),infra=E.infraStatus(s);
+ if(k==='supply'&&infra?.project==='LPG'&&infra.ready&&infra.stock.quantity+infra.incoming<700)return 'Niski zapas LPG';
+ if(k==='service'&&infra?.project&&s.day>=infra.openDay&&!infra.job&&infra.condition<=52)return 'Infrastruktura wymaga serwisu';
  if(k==='prices')return s.day===1?'Ustal strategię cenową na start':E.networkStatus(s).comparison.some(x=>Math.abs(x.difference)>=10)?'Nasze ceny odbiegają od konkurencji o co najmniej 10 gr/l':'';
  if(k==='supply')return P.slice(0,2).some(p=>s.stock[p].quantity+pendingQty(p)<2*stockTarget(p))?'Zapas z dostawami poniżej dwóch dni bazowego / ostatniego popytu':'';
  if(k==='shop')return s.stock[P[2]].quantity+pendingQty(P[2])<2*stockTarget(P[2])?'Niski zapas sklepu':'';
  if(k==='staff')return s.morale<50?'Niskie morale zespołu':'';
  if(k==='service')return devices.some(d=>!d.job&&(['FAULT','OVERDUE'].includes(d.status)||d.daysRemaining<=2||d.condition<45))?'Urządzenie wymaga uwagi':'';
- if(k==='finance')return risk.shortfallBeforeSales>0||risk.reserveWarning||risk.principalDue>0?'Niska gotówka lub rata do zapłaty':'';
+ if(k==='finance')return risk.shortfallBeforeSales>0||risk.reserveWarning||risk.principalDue>0||risk.termDue>0?'Niska gotówka lub rata do zapłaty':'';
  if(k==='network')return s.network.branch&&s.network.branch.reserve>s.cash?'Rezerwa oddziału przekracza gotówkę':'';
  return '';
 }
@@ -268,6 +270,8 @@ function guideQueue(st){
    if(d&&['FAULT','OVERDUE'].includes(d.status)){add('tech:'+f.id,'tech',{d,f});techShown.add('T'+f.id)}
   }
   for(const f of facts.filter(f=>f.type==='delivery_delayed'))add('fact:'+f.id,'delivery',f);
+  for(const f of facts.filter(f=>['infra_opened','infra_service_done'].includes(f.type)))add('infra:'+f.id,'infra',f.type==='infra_opened'?'OPEN':'SERVICE');
+  if(last?.infra?.conditionBefore>40&&last.infra.conditionAfter<=40)add('infra-fault:'+last.day,'infra','FAULT');
  }
  if(done())for(const it of st.interviews.filter(x=>x.kind==='terminal'))add('interview:'+it.id,'interview',it);
  if(!done()){
@@ -277,7 +281,7 @@ function guideQueue(st){
   if(forcedStage&&!reviewed(forcedStage))add(dayId(forcedStage),'stage',forcedStage);
   const risk=E.cashRisk(s);
   // Only first-day pricing and urgent finance require a dedicated review; other alerts are inline.
-  for(const k of ['prices','finance'])if(k!==forcedStage&&!reviewed(k)&&(k==='prices'?s.day===1:risk.shortfallBeforeSales>0||risk.principalDue>0))add(dayId(k),'stage',k);
+  for(const k of ['prices','finance'])if(k!==forcedStage&&!reviewed(k)&&(k==='prices'?s.day===1:risk.shortfallBeforeSales>0||risk.principalDue>0||risk.termDue>0))add(dayId(k),'stage',k);
   q.push({id:'close:'+s.day,kind:'summary',data:null});
  }
  return q;
@@ -293,6 +297,8 @@ function guideModal(q){
   title=d.title;label='Decyzja dnia';
   body=art(artByEvent[d.id]||'cash',{warn:['EVT_001','EVT_064'].includes(d.id),fill:s.stock[P[1]].quantity/E.capacity(s,P[1])})+eventSpeech(d);
   actions=d.options.map(o=>a(o.label,'resolve',{option:o.option},!o.available,'primary')+'<p class="muted">'+esc(eventInfo[d.id]?.[o.option==='A'?3:4]||'')+(!o.available?' · '+esc(o.reason):'')+'</p>').join('')+manage('Sprawdź finanse przed decyzją','finance');
+ }else if(kind==='infra'){
+  const q=E.infraStatus(s);title=d==='OPEN'?'Nowa infrastruktura uruchomiona':d==='FAULT'?'Infrastruktura wyłączona':'Zakończono serwis';label='Majster · '+q.rules.name;body=infraPanel(false)+'<p>'+esc(d==='OPEN'?(q.project==='LPG'?'Zbiornik jest pusty. Zamów LPG przed rozpoczęciem sprzedaży.':'Można rozpocząć eksploatację.') :d==='FAULT'?'Zużycie przekroczyło próg sprawności. Zleć serwis. Koszt stały nalicza się nadal.':'Urządzenie odzyskało sprawność.')+'</p>';actions=ack('Przyjąłem informację')+manage(d==='FAULT'?'Zleć serwis':'Sprawdź infrastrukturę',d==='FAULT'?'service':q.project==='LPG'?'supply':'network');
  }else if(kind==='chapter'){
   title=d.story.act===3?'Na własnych kołach':'Drugi szyld';label='Nowy rozdział';body=d.story.act===3?art('truck')+'<p>Baryłka: Towar dojeżdża, klienci tankują. Lusia: Utrzymajmy dostępność paliwa i rentowność do końca kampanii. Teraz liczy się regularność, nie sam zakup cysterny.</p>':art('pylon')+'<p>Lusia: Mamy stabilniejszą sprzedaż, rezerwę i uregulowane zobowiązania. Możemy rozmawiać o rozwoju, ale druga stacja nadal musi się opłacać.</p>';actions=ack('Otwórz nowy rozdział')+manage('Sprawdź możliwości',d.story.act===3?'supply':'network');
  }else if(kind==='recovery'){
