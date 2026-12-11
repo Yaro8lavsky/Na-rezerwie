@@ -20,6 +20,22 @@ function run(html){
  const q=E.termStatus(g);check(q&&g.phase==="FINISHED","finished "+strategy);if(strategy==="DECLINE")check(!q.plan&&!draw,"declined");else{check(draw&&q.paid.length===3&&q.balance===0,"fully scheduled");check(q.paid.every(p=>p.principalPaid===p.principal&&p.interestPaid===p.interest),"paid");let bad=JSON.parse(E.save(g));bad.director.instances.find(x=>x.arcId==="ARC_017").paid[0].principal++;let failed=false;try{E.save(bad)}catch{failed=true}check(failed,"tampered repayment");}
  ui.set(g);check(ui.termPanel().includes("Irena Procent"),"UI finance");stats.push({strategy,days:g.dailyReports.length,truck,principal:q.plan?.principal??0,cost:q.cost,paid:q.paid.reduce((n,r)=>n+r.principalPaid+r.interestPaid,0),cash:g.cash,balance:q.balance});
  }
+ // Force a real shortfall via ordinary player actions, without editing save state.
+ let g=E.createGame(3);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});let shortfall=null;
+ while(g.phase==="DECISION"){
+ const ev=E.currentEvent(g);if(ev)g=E.apply(g,{type:"resolve",option:ev.options.find(o=>o.available).option});
+ if(E.currentRecovery(g))g=E.apply(g,{type:"recovery_action",option:"PLAN"});
+ let st;while(st=E.currentStory(g)){let id=st.arcId==="ARC_017"?"LARGE":st.arcId==="ARC_008"&&st.stage==="OFFER"?"CLAIM":"DECLINE";let o=st.options.find(o=>o.id===id&&o.available!==false)||st.options.find(o=>o.available!==false);g=E.apply(g,{type:"story_choice",instanceId:st.instanceId,stage:st.stage,option:o.id});}
+ const next=E.termStatus(g)?.next;
+ if(next&&next.day===g.day){
+ if(g.cash&&g.debt)g=E.apply(g,{type:"repay",amount:Math.min(g.cash,g.debt)});
+ const before=E.termStatus(g).balance;g=E.apply(g,{type:"close"});const r=g.dailyReports.at(-1),unpaid=r.term.amount-r.term.principalPaid-r.term.interestPaid;
+ check(unpaid>0&&g.payableDue>=unpaid,"installment arrears");check(E.termStatus(g).balance===before-r.term.principal,"no double counting principal");check(E.currentRecovery(g)?.required,"existing recovery flow");check(E.save(g)===E.save(E.load(E.save(g))),"arrears migration");
+ shortfall={day:r.day,unpaid,before,after:E.termStatus(g).balance,arrears:g.payableDue};break;
+ }
+ if(!next||g.day<next.day-5)g=stock(g,E,C,true,3);g=E.apply(g,{type:"close"});
+ }
+ check(shortfall,"stress path reached");stats.push({strategy:"ARREARS",...shortfall});
  return stats;
 }
 
