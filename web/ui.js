@@ -270,6 +270,17 @@ const artByEvent={EVT_001:'pump',EVT_002:'pump',EVT_003:'cash',EVT_004:'pylon',E
 function suggestedOrder(p){const i=P.indexOf(p),step=C.products[i].order_step,price=s.market[p].unitCost,capacity=E.freeCapacity(s,p),cash=Math.max(0,s.cash-E.cashRisk(s).totalDue),wanted=Math.max(0,2*stockTarget(p)-s.stock[p].quantity-pendingQty(p));return Math.min(Math.floor(capacity/step)*step,Math.floor(cash/price/step)*step,Math.ceil(wanted/step)*step)}
 function quickRestock(p){const q=suggestedOrder(p);return q>0?'<div class="quick-orders">'+a('Uzupełnij '+num(q)+' '+unit(p)+' · '+fmt(q*s.market[p].unitCost),'order',{productId:p,quantity:q},false,'primary')+'</div><p class="muted">Sugestia: zapas na ok. 2 dni bazowego / ostatniego popytu, z uwzględnieniem dostaw i gotówki na zobowiązania.</p>':''}
 
+function businessScenes(){
+ if(done())return [];
+ const q=[],lo=E.customerLoyalty(s),before=E.customerLoyalty({...s,day:s.day-1});
+ if(lo.enabled&&before.score>=35&&lo.score<35)q.push({id:'loyalty-loss:'+s.day,kind:'business',data:{type:'LOSS',score:lo.score}});
+ if(lo.enabled&&before.score<75&&lo.score>=75)q.push({id:'loyalty-gain:'+s.day,kind:'business',data:{type:'GAIN',score:lo.score}});
+ const rival=E.rivalStatus(s);
+ if(rival.pressure>=2&&!rival.closed&&rival.mode==='WAR'&&rival.last?.mode!=='WAR')q.push({id:'reactive-war:'+s.day,kind:'business',data:{type:'WAR'}});
+ const marketing=E.marketingStatus(s),last=marketing?.history.at(-1),offer=last&&marketing.offers.find(o=>o.id===last.kind);
+ if(offer&&s.day===last.day+offer.days){const rows=s.dailyReports.filter(r=>r.day>=last.day&&r.day<s.day),litres=rows.reduce((n,r)=>n+r.sales[P[0]].sold+r.sales[P[1]].sold,0),shop=rows.reduce((n,r)=>n+r.sales[P[2]].sold,0);q.push({id:'marketing-review:'+last.seq,kind:'business',data:{type:'MARKETING',label:offer.label,cost:offer.cost,litres,shop}});}
+ return q;
+}
 function guideQueue(st){
  const q=[],add=(id,kind,data)=>{if(!guideSeen.has(id))q.push({id,kind,data})};
  const last=s.dailyReports.at(-1);if(last&&done())add('report:'+last.day,'report',last);
@@ -294,6 +305,7 @@ function guideQueue(st){
   const rescue=E.currentRecovery(s);if(rescue)q.push({id:'recovery:'+s.day,kind:'recovery',data:rescue});
   const story=E.currentStory(s);if(story)q.push({id:'story:'+story.instanceId+':'+story.stage,kind:'storyline',data:story});
   if(s.opportunities.bargaining===1){const o=E.listOffers(s).find(o=>o.featured&&o.kind==='FUEL'&&o.created===s.day&&o.available);if(o)add('featured:'+o.id,'offer',o);}
+  for(const scene of businessScenes())add(scene.id,scene.kind,scene.data);
   if(forcedStage&&!reviewed(forcedStage))add(dayId(forcedStage),'stage',forcedStage);
   const risk=E.cashRisk(s);
   // Only first-day pricing and urgent finance require a dedicated review; other alerts are inline.
@@ -313,6 +325,11 @@ function guideModal(q){
   title=d.title;label='Decyzja dnia';
   body=art(artByEvent[d.id]||'cash',{warn:['EVT_001','EVT_064'].includes(d.id),fill:s.stock[P[1]].quantity/E.capacity(s,P[1])})+eventSpeech(d);
   actions=d.options.map(o=>a(o.label,'resolve',{option:o.option},!o.available,'primary')+'<p class="muted">'+esc(eventInfo[d.id]?.[o.option==='A'?3:4]||'')+(!o.available?' · '+esc(o.reason):'')+'</p>').join('')+manage('Sprawdź finanse przed decyzją','finance');
+ }else if(kind==='business'){
+  if(d.type==='LOSS'){title='Klienci przestają wracać';label='Grażyna · ORBITA';body=art('pump',{warn:true})+'<p>Coraz więcej kierowców odjeżdża bez tankowania. Lojalność spadła do '+d.score+'/100. Sprawdź zapasy i urządzenia, zanim zaczniemy wydawać pieniądze na reklamę.</p>';actions=ack('Przyjąłem informację')+manage('Sprawdź dostawy','supply')+manage('Sprawdź urządzenia','service');}
+  else if(d.type==='GAIN'){title='Klienci wracają';label='Rysiek · ORBITA';body=art('pylon')+'<p>Regularna dostępność paliwa procentuje. Lojalność wzrosła do '+d.score+'/100. Utrzymaj zapasy i sprawność urządzeń.</p>';actions=ack('Wracamy do pracy');}
+  else if(d.type==='WAR'){title='Fortuna odpowiada na nasze ceny';label='NAFTOMAX · konkurencja';body=art('pylon')+'<p>Przez co najmniej dwa z ostatnich trzech dni ORBITA była tańsza na obu paliwach. Konkurent rozpoczął wojnę cenową. Sprawdź ceny, zanim odpowiesz kolejną obniżką.</p>';actions=ack('Utrzymuję obecny plan')+manage('Porównaj ceny','network');}
+  else {title='Rozliczenie reklamy';label='Lusia · marketing';body=art('shop')+'<p>'+esc(d.label)+'</p><div class="split">'+mini('Koszt',fmt(d.cost))+mini('Paliwa w okresie',num(d.litres)+' l')+mini('Sklep w okresie',num(d.shop)+' szt.')+'</div><p>To rzeczywista sprzedaż w okresie reklamy, nie pomiar przyrostu spowodowanego wyłącznie kampanią.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź marketing','shop');}
  }else if(kind==='season-review'){
   title='Rozliczenie: '+d.title;label='Lusia · podsumowanie sezonu';body=art('shop')+'<div class="split">'+mini('Sprzedaż centrali',num(d.litres)+' l')+mini('Sklep',num(d.shop)+' szt.')+mini('Utracony popyt',num(d.lost)+' l')+mini('Koszt decyzji',fmt(d.cost))+mini('Wynik firmy po podatku',fmt(d.profit))+'</div><p>Wynik okresu obejmuje wszystkie działania firmy, nie tylko akcję sezonową.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź finanse','finance');
  }else if(kind==='regional'){
