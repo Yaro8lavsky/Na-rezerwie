@@ -6,8 +6,8 @@ function run(html){
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]),w={};new Function("window","structuredClone",scripts[0])(w,x=>JSON.parse(JSON.stringify(x)));new Function("window",scripts[1])(w);
  const E=w.NR.engine,C=w.NR.config,stats=[];
  const root={innerHTML:"",addEventListener(){},querySelector(){return null}},doc={querySelector(){return root}},store={getItem(){return null},setItem(){}};const ui=new Function("window","document","localStorage",scripts[2].replace(/boot\(\);\s*$/,"")+";return {set(g){s=g},tenderPanel,reportDetail}")(w,doc,store);
- for(const strategy of ["DECLINE","HIGH","LOW","RETAIL","NO_STOCK"]){
- let g=E.createGame(1);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});let cashBeforePay=null;
+ for(const [strategy,seed] of [["DECLINE",1],["HIGH",1],["LOW",1],["RETAIL",1],["NO_STOCK",1],["BALANCED",2]]){
+ let g=E.createGame(seed);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});let cashBeforePay=null;
  while(g.phase==="DECISION"){
  const ev=E.currentEvent(g);if(ev)g=E.apply(g,{type:"resolve",option:ev.options.find(o=>o.available).option});
  if(E.currentRecovery(g))g=E.apply(g,{type:"recovery_action",option:"PLAN"});
@@ -18,8 +18,8 @@ function run(html){
  if(r.tender){check(r.sales.PRODUCT_001.sold+r.sales.PRODUCT_002.sold+r.tender.sold<=limit,"shared throughput");check(r.sales.PRODUCT_002.sold+r.tender.sold<=stockBefore,"shared stock");check(r.tender.revenue===r.tender.sold*q.bid.price,"fixed price");check(r.tender.penalty===r.tender.lost*12,"penalties");check(!g.ledger.some(l=>l.type==="tender_payment"&&l.day<=q.end),"no early cash");ui.set(g);check(ui.reportDetail(r).includes("Przetarg"),"report UI");}
  check(E.save(g)===E.save(E.load(E.save(g))),"roundtrip "+g.day);
  }
- const q=E.tenderStatus(g);check(q&&g.phase==="FINISHED","finished "+strategy);check(q.result===(strategy==="DECLINE"?"DECLINED":strategy==="HIGH"?"LOST":"WON"),"award "+strategy);if(q.result==="WON"){check(q.days===7&&q.paidDay===q.paymentDay&&q.unpaid===0,"settlement");check(g.ledger.filter(l=>l.type==="tender_payment").reduce((n,l)=>n+l.cashDelta,0)===q.revenue,"paid exactly once");if(strategy==="NO_STOCK")check(q.penalty>0&&q.sold<q.target,"shortfall");let bad=JSON.parse(E.save(g));bad.dailyReports.find(r=>r.tender).tender.penalty++;let failed=false;try{E.save(bad)}catch{failed=true}check(failed,"tampered penalty");}else check(q.days===0&&!g.ledger.some(l=>l.type.startsWith("tender_")),"no phantom contract");
- ui.set(g);check(ui.tenderPanel().includes("Przetarg paliwowy"),"UI panel");stats.push({strategy,result:q.result,days:g.dailyReports.length,contractDays:q.days,target:q.target,sold:q.sold,revenue:q.revenue,cogs:q.cogs,penalty:q.penalty,net:q.revenue-q.cogs-q.penalty,paidDay:q.paidDay,cash:g.cash});
+ const q=E.tenderStatus(g);check(q&&g.phase==="FINISHED","finished "+strategy);check(q.result===(strategy==="DECLINE"?"DECLINED":strategy==="HIGH"?"LOST":"WON"),"award "+strategy);if(q.result==="WON"){check(q.days===7&&q.paidDay===q.paymentDay&&q.unpaid===0,"settlement");check(g.ledger.filter(l=>l.type==="tender_payment").reduce((n,l)=>n+l.cashDelta,0)===q.revenue,"paid exactly once");if(strategy==="NO_STOCK")check(q.penalty>0&&q.sold<q.target,"shortfall");if(strategy==="BALANCED")check(q.sold===q.target&&q.penalty===0&&q.revenue-q.cogs>0,"full contract");let bad=JSON.parse(E.save(g));bad.dailyReports.find(r=>r.tender).tender.penalty++;let failed=false;try{E.save(bad)}catch{failed=true}check(failed,"tampered penalty");}else check(q.days===0&&!g.ledger.some(l=>l.type.startsWith("tender_")),"no phantom contract");
+ ui.set(g);check(ui.tenderPanel().includes("Przetarg paliwowy"),"UI panel");stats.push({strategy,seed,result:q.result,days:g.dailyReports.length,contractDays:q.days,target:q.target,sold:q.sold,revenue:q.revenue,cogs:q.cogs,penalty:q.penalty,net:q.revenue-q.cogs-q.penalty,paidDay:q.paidDay,cash:g.cash});
  }
  return stats;
 }
