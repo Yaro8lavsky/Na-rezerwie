@@ -9,6 +9,13 @@ function run(html){
  while(g.phase==="DECISION"&&g.day<182){g=resolve(g,E,true);if(g.progression.act>=2&&!g.procurement)g=E.apply(g,{type:"procurement_policy",enabled:true,days:3,reserve:300000});if(!g.procurement?.enabled)g=stock(g,E,C,true,3);g=E.apply(g,{type:"close"});}
  check(g.day===182,"prefix");const find=(x,k)=>x.opportunities.offers.find(o=>o.id==="OFFER_182_"+k),id=k=>"OFFER_182_"+k,negotiate=(x,k,d)=>E.apply(x,{type:"offer_negotiate",offerId:id(k),discount:d}),advance=x=>E.apply(resolve(x,E,true),{type:"close"});
  ui.set(g);const offer=ui.guideQueue({interviews:[]}).find(x=>x.kind==="offer");check(offer&&ui.guideModal([offer]).includes("Zaproponuj −15%"),"automatic business scene");
+ const original=E.save(g);
+ for(const pct of [0,7,20,-5]){let failed=false;try{negotiate(g,"FUEL",pct)}catch{failed=true}check(failed,"invalid discount "+pct);check(E.save(g)===original,"invalid discount atomicity");}
+ const declined=E.apply(g,{type:"offer_decline",offerId:id("FUEL")});
+ check(find(declined,"FUEL").status==="DECLINED","explicit decline");
+ for(const action of [{type:"offer_buy"},{type:"offer_negotiate",discount:5}]){let failed=false;try{E.apply(declined,{...action,offerId:id("FUEL")})}catch{failed=true}check(failed,"declined offer cannot be reopened");}
+ check(E.save(g)===original,"source state immutable");
+ check(E.save(declined)===E.save(E.load(E.save(declined))),"declined offer roundtrip");
  let accept=negotiate(g,"FUEL",5),counter=negotiate(g,"FUEL",15),withdraw=negotiate(g,"DISPENSER",15);
  check(find(accept,"FUEL").bargain.response.outcome==="ACCEPTED"&&find(counter,"FUEL").bargain.response.outcome==="COUNTER"&&find(withdraw,"DISPENSER").status==="WITHDRAWN","three seller reactions");
  let rejected=false;try{negotiate(counter,"FUEL",5)}catch{rejected=true}check(rejected,"no repeated bargaining");
