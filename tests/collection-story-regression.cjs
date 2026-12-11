@@ -6,7 +6,7 @@ function run(html){
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]),w={};new Function("window","structuredClone",scripts[0])(w,x=>JSON.parse(JSON.stringify(x)));new Function("window",scripts[1])(w);
  const E=w.NR.engine,C=w.NR.config,stats=[];
  const root={innerHTML:"",addEventListener(){},querySelector(){return null}},doc={querySelector(){return root}},store={getItem(){return null},setItem(){}};const ui=new Function("window","document","localStorage",scripts[2].replace(/boot\(\);\s*$/,"")+";return {set(g){s=g},collectionPanel}")(w,doc,store);
- for(const [strategy,seed] of [["AGREE",3],["LEGAL",3],["DISCOUNT",3],["WAIT",3],["LEGAL",6]]){
+ for(const [strategy,seed] of [["AGREE",3],["LEGAL",3],["DISCOUNT",3],["WAIT",3],["LEGAL",6],["WAIT",24]]){
  let g=E.createGame(seed);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});let chosen=false;
  while(g.phase==="DECISION"){
  const ev=E.currentEvent(g);if(ev)g=E.apply(g,{type:"resolve",option:ev.options.find(o=>o.available).option});
@@ -18,7 +18,7 @@ function run(html){
  const q=E.collectionStatus(g);if(!q){stats.push({strategy,seed,noCase:true,phase:g.phase,act:g.progression.act});continue;}check(chosen&&g.phase==="FINISHED","finished collection");check(!g.ledger.some(l=>l.type==="tender_payment"),"no double payment");if(q.settlement){check(q.settlement.amount+q.settlement.loss===q.amount,"settlement amounts");check(g.ledger.filter(l=>l.type==="collection_receipt").length===1,"one cash payment");let bad=JSON.parse(E.save(g));bad.director.instances.find(x=>x.arcId==="ARC_021").settlement.amount++;let failed=false;try{E.save(bad)}catch{failed=true}check(failed,"reject modified collection");}else check(q.expectedDay>90&&E.tenderStatus(g).unpaid===q.amount,"open beyond horizon");
  stats.push({strategy,seed,days:g.dailyReports.length,nominal:q.amount,received:q.settlement?.amount??0,loss:q.settlement?.loss??0,fee:q.fee,due:q.started,resolved:q.settlement?.day??null,expected:q.expectedDay,unpaid:q.unpaid,cash:g.cash});
  }
- check(stats.filter(x=>x.seed===3&&!x.noCase).length===4,"all paths");return stats;
+ check(stats.filter(x=>x.seed===3&&!x.noCase).length===4,"all paths");check(stats.some(x=>x.seed===24&&x.unpaid===x.nominal&&x.unpaid>0&&x.received===0&&x.expected>90),"unpaid beyond horizon");check(stats.some(x=>x.seed===6&&x.received===x.nominal&&x.fee===10000),"full legal recovery");return stats;
 }
 
 if(require.main===module)console.log(JSON.stringify(run(require("node:fs").readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8"))));
