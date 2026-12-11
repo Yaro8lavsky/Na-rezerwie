@@ -27,7 +27,8 @@
     "src/price-war.js",
     "src/damage-story.js",
     "src/road-story.js",
-    "src/logistics-story.js"
+    "src/logistics-story.js",
+    "src/truck-service.js"
   ],
   "prefix": "(()=>{const mods={",
   "suffix": "};const cache={};function load(id){if(cache[id])return cache[id].exports;if(!mods[id])throw Error('Missing module '+id);const m=cache[id]={exports:{}};mods[id](m,m.exports,req=>{const parts=id.split('/');parts.pop();for(const x of req.split('/')){if(x==='..')parts.pop();else if(x!=='.')parts.push(x)}let resolved=parts.join('/');if(!mods[resolved])resolved+='.js';return load(resolved)});return m.exports}window.NR={engine:load('src/engine.js'),story:load('src/narrative.js'),news:load('src/news.js'),config:load('config/economy_1998.json')};})();",
