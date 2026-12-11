@@ -30,6 +30,14 @@
       "company_id": null,
       "type_id": "TYPE_001",
       "role": "niezależna oferta dzierżawy; po zawarciu umowy oddział ORBITY"
+    },
+    {
+      "id": "STATION_003",
+      "display_name": null,
+      "location_id": null,
+      "company_id": null,
+      "type_id": "TYPE_001",
+      "role": "dawny punkt NAFTOMAX, opcjonalne przejęcie aktywów przez ORBITĘ"
     }
   ],
   "companies": [
