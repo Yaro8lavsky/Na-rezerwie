@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "build:check": "node scripts/build.cjs --check",
-    "test": "node tests/source-regression.cjs && node tests/briefing-regression.cjs && node tests/story-regression.cjs && node tests/risk-regression.cjs && node tests/recovery-regression.cjs && node tests/progression-regression.cjs && node tests/world-regression.cjs && node tests/gastro-regression.cjs && node tests/cash-case-regression.cjs && node tests/weekend-regression.cjs && node tests/coffee-story-regression.cjs && node tests/staff-story-regression.cjs && node tests/rival-business-regression.cjs && node tests/damage-story-regression.cjs",
+    "test": "node tests/source-regression.cjs && node tests/briefing-regression.cjs && node tests/story-regression.cjs && node tests/risk-regression.cjs && node tests/recovery-regression.cjs && node tests/progression-regression.cjs && node tests/world-regression.cjs && node tests/gastro-regression.cjs && node tests/cash-case-regression.cjs && node tests/weekend-regression.cjs && node tests/coffee-story-regression.cjs && node tests/staff-story-regression.cjs && node tests/rival-business-regression.cjs && node tests/damage-story-regression.cjs && node tests/campaign-epilogue-regression.cjs",
     "audit:baseline": "node tests/audit-baseline.cjs",
     "audit:progression": "node tests/progression-prototype.cjs",
     "assets:import": "node scripts/import-stage1-assets.cjs"
