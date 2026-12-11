@@ -35,3 +35,6 @@ Autonomous price policy and independent daily cash simulation; public NTV facts.
 
 ## ARC_013
 Independent rival profiles and interactive price-war response with actual three-day retail review. Next ARC_008 damage/insurance, followed by logistics. Assets and browser QA pending.
+
+## ARC_008
+Real equipment fault, existing repair contractor system and separate multi-day insurance claim. See docs/NR-011B-Damage.md. Next ARC_010 / ARC_016 logistics. Assets and browser QA pending.
