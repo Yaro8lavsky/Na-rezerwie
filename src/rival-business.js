@@ -3,7 +3,7 @@
 // this model deliberately does not pretend to have a separate tank inventory.
 const {roll}=require("./opportunities"),P=["PRODUCT_001","PRODUCT_002"],BASE=[700,900],FIXED=30000,INVEST=75000;
 const need=(v,m)=>{if(!v)throw Error(m)},clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sum=a=>a.reduce((n,x)=>n+x,0);
-const initial=(seed,day)=>({version:1,started:day,initial:180000+roll(seed,1,913,160001),cash:180000+roll(seed,1,913,160001),arrears:0,closed:false,upgraded:false,history:[]});
+const initial=(seed,day,version=2)=>({version,started:day,initial:180000+roll(seed,1,913,160001),cash:180000+roll(seed,1,913,160001),arrears:0,closed:false,upgraded:false,history:[]});
 function strategy(seed,day,b){
  if(b.closed)return "CLOSED";
  if(day>=b.started+4&&b.cash>=180000&&roll(seed,Math.floor((day-b.started)/5)+1,914,100)<45)return "WAR";
@@ -28,7 +28,7 @@ function result(seed,b,r,player){
   const sold=b.closed?0:Math.min(demand,b.upgraded?1150:950);
   sales[p]={cost,price,sold,revenue:sold*price,cogs:sold*cost};
  }
- const revenue=sum(P.map(p=>sales[p].revenue)),cogs=sum(P.map(p=>sales[p].cogs)),fixed=b.closed?0:FIXED;
+ const revenue=sum(P.map(p=>sales[p].revenue)),cogs=sum(P.map(p=>sales[p].cogs)),fixed=b.closed?0:b.version===1?FIXED:20000+roll(seed,1,928,27001);
  const invest=!b.closed&&!b.upgraded&&mode!=="WAR"&&b.cash>=450000?INVEST:0;
  const profit=revenue-cogs-fixed,net=b.cash+profit-invest;
  return {day:r.day,mode,player:{...player},sales,revenue,cogs,fixed,invest,profit,cash:Math.max(0,net),arrears:b.arrears+Math.max(0,-net),closed:b.closed||net<0,upgraded:b.upgraded||invest>0};
@@ -41,8 +41,8 @@ function settle(s){
 }
 function status(s){const b=s.network.rivalBusiness;return {closed:b.closed,upgraded:b.upgraded,mode:strategy(s.seed,s.day,b),last:b.history.at(-1)??null};}
 function validate(s){
- const b=s.network.rivalBusiness;need(b&&b.version===1&&Number.isSafeInteger(b.started)&&b.started>=1&&b.started<=s.day&&Array.isArray(b.history),"Gospodarka NAFTOMAX");
- const x=initial(s.seed,b.started);need(b.initial===x.initial&&b.history.length===Math.max(0,s.dailyReports.length-b.started+1),"Historia NAFTOMAX");
+ const b=s.network.rivalBusiness;need(b&&[1,2].includes(b.version)&&Number.isSafeInteger(b.started)&&b.started>=1&&b.started<=s.day&&Array.isArray(b.history),"Gospodarka NAFTOMAX");
+ const x=initial(s.seed,b.started,b.version);need(b.initial===x.initial&&b.history.length===Math.max(0,s.dailyReports.length-b.started+1),"Historia NAFTOMAX");
  for(const [i,row] of b.history.entries()){
   const day=b.started+i,report=s.dailyReports[day-1];need(row.day===day&&report?.rival?.day===day&&P.every(p=>Number.isSafeInteger(row.player[p])&&row.player[p]>0),"Dzień NAFTOMAX");
   const expected=result(s.seed,x,report.rival,row.player);

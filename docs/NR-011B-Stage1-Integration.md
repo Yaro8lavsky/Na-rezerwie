@@ -32,3 +32,6 @@ Employee training linked to prior cash-case decisions, actual shop trial, promot
 
 ## NAFTOMAX economy
 Autonomous price policy and independent daily cash simulation; public NTV facts. See docs/NR-011B-Rival.md. ARC_013 response scenario and balance tuning pending.
+
+## ARC_013
+Independent rival profiles and interactive price-war response with actual three-day retail review. Next ARC_008 damage/insurance, followed by logistics. Assets and browser QA pending.
