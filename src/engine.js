@@ -65,9 +65,10 @@ const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
 const rivalBusiness=require('./rival-business');
-exports.VERSION = '0.3.20';
+exports.VERSION = '0.3.21';
 exports.logisticsStatus=director.logisticsStatus;
-exports.logisticsQuote=(s,p,q)=>director.logisticsQuote(s,p,q,prod(p)?freeCapacity(s,p):0);
+exports.logisticsQuote=logisticsQuote;
+exports.logisticsPlan=logisticsPlan;
 exports.roadStatus=director.roadStatus;
 exports.damageStatus=director.damageStatus;
 exports.rivalStatus=rivalBusiness.status;
@@ -378,7 +379,12 @@ function marketAction(s, a) {
 }
 function listOffers(s) { validate(s); return s.opportunities.offers.filter(o => o.status === 'OPEN' && o.expires >= s.day && s.phase === 'DECISION').map(o => ({ id: o.id, kind: o.kind, label: opportunities_1.labels[o.kind], expires: o.expires, price: o.price, negotiated: o.negotiated, inspected: o.inspected, riskReserve: o.kind === 'DISPENSER' && !o.inspected ? 120000 : 0, quality: o.inspected || o.kind !== 'DISPENSER' ? o.quality : null, repairCost: o.inspected || o.kind !== 'DISPENSER' ? o.repairCost : null, available: s.phase === 'DECISION' && s.cash >= o.price + (o.kind === 'DISPENSER' ? (o.inspected ? o.repairCost : 120000) : 0) && (o.kind === 'FUEL' ? freeCapacity(s, P[0]) >= 1000 : !s.opportunities.upgrades.some(u => u.kind === o.kind)) })); }
 function storyFact(s,type,detail,witnesses){fact(s,type);const f=s.facts.at(-1);f.story=detail;f.visibility='private';f.actorIds=[...witnesses];f.witnessIds=[...witnesses];return f.id;}
-function storyHooks(s){return {spend:(...a)=>spend(s,...a),order:(p,q,unit)=>order(s,p,q,10000,0,unit),public:type=>{fact(s,type);return s.facts.at(-1).id;},damage:id=>{const d=s.technical.devices.find(x=>x.id===id);need(d?.kind==='DISPENSER'&&tech.operational(d,s.day),'Dystrybutor niedostępny');d.fault=true;d.condition=Math.min(44,d.condition);syncCondition(s);technicalFact(s,{type:'collision_damage',device:d,amount:0,automatic:false});return s.facts.at(-1).id;},lowMargins:()=>{for(const p of P.slice(0,2)){s.market[p].margin=pc(p).margin_choices[0];price(s,p);}},gastro:a=>gastro.act(s,a,{spend:(...args)=>spend(s,...args)}),book:(...a)=>book(s,...a),emit:(...a)=>storyFact(s,...a),expense:(type,n)=>{spend(s,type,n);s.expensesToday+=n;},income:(type,n)=>{book(s,type,n,n);s.storyIncomeToday+=n;},mandatory:(...a)=>mandatory(s,...a)};}
+function transportFree(s,p,stationId){if(!prod(p))return 0;if(stationId==='STATION_001')return freeCapacity(s,p);if(stationId!==L.stationId||!branchActive(s))return 0;const b=s.network.branch;return branchCapacity(p)-b.stock[p].quantity-sum(b.orders.filter(o=>o.productId===p).map(o=>o.quantity));}
+function branchOrder(s,p,q,unit=s.market[p]?.unitCost){need(branchActive(s)&&P.slice(0,2).includes(p)&&s.day<s.progression.horizon,'Oddział lub paliwo niedostępne');integer(q,1,transportFree(s,p,L.stationId));need(q%pc(p).order_step===0,'Krok zamówienia');const cost=mul(q,unit);spend(s,'branch_order_prepayment',cost);const o={productId:p,quantity:q,unitCost:unit,cost,dueDay:s.day+1,ledgerSeq:s.ledger.length};s.network.branch.orders.push(o);return {...o,id:o.ledgerSeq};}
+function logisticsQuote(s,p,q,stationId='STATION_001'){const v=director.logisticsQuote(s,p,q,transportFree(s,p,stationId),stationId);if(v.available&&stationId===L.stationId&&s.cash-v.cost<s.network.branch.reserve+cashRisk(s).totalDue)return {...v,available:false,reason:'Ochrona rezerwy oddziału i płatności'};return v;}
+function logisticsPlan(s){const out=[];for(const stationId of ['STATION_001',...(branchActive(s)?[L.stationId]:[])]){const branch=stationId===L.stationId,b=s.network.branch;for(const p of P.slice(0,2)){const i=P.indexOf(p),stock=(branch?b.stock:s.stock)[p].quantity,orders=branch?b.orders:s.pendingOrders,last=s.dailyReports.at(-1),demand=Math.max(1,branch?(last?.branch?.sales[p].demand??L.dailyFuelDemand[i]):(last?.sales[p].demand??pc(p).base_demand)),incoming=sum(orders.filter(o=>o.productId===p).map(o=>o.quantity)),free=transportFree(s,p,stationId),cover=stock/demand,target=Math.max(0,Math.ceil((2*demand-stock-incoming)/500)*500),quantity=Math.min(7500,Math.floor(free/500)*500,target);const v=quantity>0?logisticsQuote(s,p,quantity,stationId):null;out.push({stationId,productId:p,stock,incoming,free,cover,quantity,quote:v});}}
+return out.sort((a,b)=>a.cover-b.cover||a.stationId.localeCompare(b.stationId)||a.productId.localeCompare(b.productId));}
+function storyHooks(s){return {spend:(...a)=>spend(s,...a),order:(p,q,unit,stationId)=>stationId===L.stationId?branchOrder(s,p,q,unit):order(s,p,q,10000,0,unit),public:type=>{fact(s,type);return s.facts.at(-1).id;},damage:id=>{const d=s.technical.devices.find(x=>x.id===id);need(d?.kind==='DISPENSER'&&tech.operational(d,s.day),'Dystrybutor niedostępny');d.fault=true;d.condition=Math.min(44,d.condition);syncCondition(s);technicalFact(s,{type:'collision_damage',device:d,amount:0,automatic:false});return s.facts.at(-1).id;},lowMargins:()=>{for(const p of P.slice(0,2)){s.market[p].margin=pc(p).margin_choices[0];price(s,p);}},gastro:a=>gastro.act(s,a,{spend:(...args)=>spend(s,...args)}),book:(...a)=>book(s,...a),emit:(...a)=>storyFact(s,...a),expense:(type,n)=>{spend(s,type,n);s.expensesToday+=n;},income:(type,n)=>{book(s,type,n,n);s.storyIncomeToday+=n;},mandatory:(...a)=>mandatory(s,...a)};}
 function payArrears(s){const n=Math.min(s.cash,s.payableDue);if(n){book(s,'arrears_payment',n,-n);s.payableDue-=n;}}
 function recoveryHooks(s){return {emit:(...a)=>storyFact(s,...a),capital:n=>book(s,'recovery_capital',n,n),fee:n=>{book(s,'recovery_fee',n,0);s.payableDue+=n;s.expensesToday+=n;},pay:()=>payArrears(s)};}
 function open(s) { gastro.open(s);recovery.open(s,recoveryHooks(s));director.open(s,storyHooks(s));tech.openTechnical(s.technical, s.day, s.seed, e => technicalFact(s, e)); syncCondition(s); for (const o of s.pendingOrders.filter(x => x.dueDay <= s.day)) {
@@ -485,8 +491,13 @@ function apply(old, a) { validate(old); need(old.phase === 'DECISION', 'Kampania
     case 'truck_service':
         director.truckAction(s,a.option,storyHooks(s));
         break;
-    case 'transport_order':
-        director.logisticsDispatch(s,a.productId,a.quantity,prod(a.productId)?freeCapacity(s,a.productId):0,storyHooks(s));
+    case 'branch_fuel_policy':
+        need(branchActive(s)&&typeof a.manual==='boolean','Polityka zatowarowania');s.network.branch.manualFuel=a.manual;break;
+    case 'branch_fuel_order': {
+        need(branchActive(s)&&P.slice(0,2).includes(a.productId),'Oddział niedostępny');integer(a.quantity,1,transportFree(s,a.productId,L.stationId));const cost=mul(a.quantity,s.market[a.productId].unitCost);need(s.cash-cost>=s.network.branch.reserve+cashRisk(s).totalDue,'Ochrona rezerwy oddziału i płatności');branchOrder(s,a.productId,a.quantity);break;
+    }
+    case 'transport_order': {
+        const stationId=a.stationId??'STATION_001',v=logisticsQuote(s,a.productId,a.quantity,stationId);need(v.available,v.reason);director.logisticsDispatch(s,a.productId,a.quantity,transportFree(s,a.productId,stationId),storyHooks(s),stationId); }
         break;
     case 'order':
         order(s, a.productId, a.quantity);
@@ -600,7 +611,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(config.campaign.days);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
     ids.add(o.id);
@@ -664,11 +675,13 @@ function leaseStation(s) { const q = leaseQuote(s); need(q.available, q.reason ?
 function openBranch(s) { const b = s.network.branch; if (!b || !branchActive(s))
     return; if (s.day === b.openDay)
     networkFact(s, 'branch_opened', 0); for (const o of b.orders.filter(x => x.dueDay <= s.day)) {
+    if(!director.logisticsCanDeliver(s,{id:o.ledgerSeq})){o.dueDay=s.day+1;continue;}
     b.stock[o.productId].quantity += o.quantity;
     b.stock[o.productId].totalCost += o.cost;
-    book(s, 'branch_delivery_transfer', o.cost);
+    book(s, 'branch_delivery_transfer', o.cost);director.logisticsDelivered(s,{...o,id:o.ledgerSeq},storyHooks(s));
 } b.orders = b.orders.filter(o => o.dueDay > s.day); if (b.lastOrderDay === s.day || s.day >= s.progression.horizon)
     return; b.lastOrderDay = s.day; const reserved = b.reserve + cashRisk(s).totalDue; for (const p of P) {
+    if(b.manualFuel&&p!==P[2])continue;
     const step = pc(p).order_step;
     const due = sum(b.orders.filter(o => o.productId === p).map(o => o.quantity));
     const wanted = Math.min(scale(branchTarget(p),[director.roadFactor(s,'branch')]) - b.stock[p].quantity - due, branchCapacity(p) - b.stock[p].quantity - due);
@@ -697,7 +710,7 @@ function validateNetwork(s) { const n = s.network; need(n && typeof n === 'objec
     need(n.rival.prices[p] === s.market[p].unitCost + n.rival.margins[p], 'Cena rywala'); const b = n.branch; if (!b) {
     need(!s.dailyReports.some(r => r.branch) && !s.ledger.some(l => l.type.startsWith('branch_')), 'Raport bez stacji');
     return;
-} need(b.stationId === L.stationId && leaseWindowValid(b.contractDay) && b.contractDay <= s.day && b.openDay === b.contractDay + L.openingDelay && b.deposit === config.expansion.deposit, 'Umowa dzierżawy'); integer(b.reserve); integer(b.lastOrderDay, 0, s.day); need(Array.isArray(b.orders), 'Dostawy stacji'); for (const p of P) {
+} need(b.stationId === L.stationId && leaseWindowValid(b.contractDay) && b.contractDay <= s.day && b.openDay === b.contractDay + L.openingDelay && b.deposit === config.expansion.deposit, 'Umowa dzierżawy'); integer(b.reserve); need(b.manualFuel===undefined||typeof b.manualFuel==='boolean','Polityka paliwowa oddziału'); integer(b.lastOrderDay, 0, s.day); need(Array.isArray(b.orders), 'Dostawy stacji'); for (const p of P) {
     const q = b.stock[p];
     integer(q.quantity, 0, branchCapacity(p));
     integer(q.totalCost);
