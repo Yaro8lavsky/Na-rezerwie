@@ -16,6 +16,7 @@ const collection=require("./collection-story");
 const infra=require("./infrastructure");
 const region=require("./regional-story");
 const capital=require("./capital-story");
+const seasonal=require("./seasonal");
 const ARC="ARC_002", CLIENT="NPC_017", ON="PRODUCT_002";
 const STAGES=["OFFER","TRIAL","REVIEW","RETRY","RETRY_REVIEW","EXTENDED","FINAL","DONE"];
 const money=n=>(n/100).toFixed(2).replace(".",",")+" zł";
@@ -47,8 +48,8 @@ function fleetChoice(s){
  }else return null;
  return {instanceId:x.id,arcId:x.arcId,stage:x.stage,title,body,options};
 }
-function choice(s){return [fleetChoice(s),risk.choice(s),cashCase.choice(s),weekend.choice(s),coffee.choice(s),staff.choice(s),war.choice(s),damage.choice(s),road.choice(s),logistics.choice(s),logistics.truckChoice(s),tender.choice(s),term.choice(s),collection.choice(s),infra.choice(s),region.choice(s),capital.choice(s)].filter(Boolean).sort((a,b)=>(a.stage==="OFFER"?1:0)-(b.stage==="OFFER"?1:0)||a.arcId.localeCompare(b.arcId))[0]??null;}
-function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.instanceId&&next.stage===a.stage,"Najpierw rozstrzygnij bieżącą historię");if(next.arcId==="ARC_005")return risk.choose(s,a,h);if(next.arcId==="ARC_006")return cashCase.choose(s,a,h);if(next.arcId==="ARC_007")return weekend.choose(s,a,h);if(next.arcId==="ARC_004")return coffee.choose(s,a,h);if(next.arcId==="ARC_014")return staff.choose(s,a,h);if(next.arcId==="ARC_013")return war.choose(s,a,h);if(next.arcId==="ARC_008")return damage.choose(s,a,h);if(next.arcId==="ARC_009")return road.choose(s,a,h);if(next.arcId==="ARC_010")return logistics.choose(s,a,h);if(next.arcId==="ARC_016")return logistics.truckChoose(s,a,h);if(next.arcId==="ARC_019")return tender.choose(s,a,h);if(next.arcId==="ARC_017")return term.choose(s,a,h);if(next.arcId==="ARC_021")return collection.choose(s,a,h);if(next.arcId==="ARC_018")return infra.choose(s,a,h);if(next.arcId==="ARC_026")return region.choose(s,a,h);if(next.arcId==="ARC_020")return capital.choose(s,a,h);const emit=h.emit;
+function choice(s){return [fleetChoice(s),risk.choice(s),cashCase.choice(s),weekend.choice(s),coffee.choice(s),staff.choice(s),war.choice(s),damage.choice(s),road.choice(s),logistics.choice(s),logistics.truckChoice(s),tender.choice(s),term.choice(s),collection.choice(s),infra.choice(s),region.choice(s),capital.choice(s),seasonal.choice(s)].filter(Boolean).sort((a,b)=>(a.stage==="OFFER"?1:0)-(b.stage==="OFFER"?1:0)||a.arcId.localeCompare(b.arcId))[0]??null;}
+function choose(s,a,h){const next=choice(s);need(next&&next.instanceId===a.instanceId&&next.stage===a.stage,"Najpierw rozstrzygnij bieżącą historię");if(next.arcId==="ARC_005")return risk.choose(s,a,h);if(next.arcId==="ARC_006")return cashCase.choose(s,a,h);if(next.arcId==="ARC_007")return weekend.choose(s,a,h);if(next.arcId==="ARC_004")return coffee.choose(s,a,h);if(next.arcId==="ARC_014")return staff.choose(s,a,h);if(next.arcId==="ARC_013")return war.choose(s,a,h);if(next.arcId==="ARC_008")return damage.choose(s,a,h);if(next.arcId==="ARC_009")return road.choose(s,a,h);if(next.arcId==="ARC_010")return logistics.choose(s,a,h);if(next.arcId==="ARC_016")return logistics.truckChoose(s,a,h);if(next.arcId==="ARC_019")return tender.choose(s,a,h);if(next.arcId==="ARC_017")return term.choose(s,a,h);if(next.arcId==="ARC_021")return collection.choose(s,a,h);if(next.arcId==="ARC_018")return infra.choose(s,a,h);if(next.arcId==="ARC_026")return region.choose(s,a,h);if(next.arcId==="ARC_020")return capital.choose(s,a,h);if(next.arcId.startsWith("SEASON_"))return seasonal.choose(s,a,h);const emit=h.emit;
  const c=fleetChoice(s),x=instance(s);need(c&&c.instanceId===a.instanceId&&c.stage===a.stage,"Nieaktualna scena");
  const o=c.options.find(o=>o.id===a.option);need(o,"Niedostępny wybór");
  const factId=emit("story_choice",{instanceId:x.id,arcId:ARC,stage:x.stage,option:o.id},[CLIENT,"NPC_002"]);
@@ -86,7 +87,7 @@ function validate(s){
  const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
  const x=instance(s);need(x||!d.contracts.length&&!d.receivables.length,"Brak instancji");
  if(x){need(x.id===ARC+":1"&&x.arcId===ARC&&STAGES.includes(x.stage)&&Array.isArray(x.history),"Instancja");need(x.stage==="DONE"?x.due===null&&["DECLINED","COMPLETED","UNSATISFIED","STOPPED"].includes(x.outcome):int(x.due,1,30)&&x.outcome===null,"Termin historii");for(const h of x.history){const f=s.facts[h.factId-1];need(f?.type==="story_choice"&&f.story?.instanceId===x.id&&f.story?.stage===h.stage&&f.story?.option===h.option&&f.day===h.day,"Fakt decyzji");}}
- risk.validate(s);cashCase.validate(s);weekend.validate(s);coffee.validate(s);staff.validate(s);war.validate(s);damage.validate(s);road.validate(s);logistics.validate(s);tender.validate(s);term.validate(s);collection.validate(s);infra.validate(s);region.validate(s);capital.validate(s);
+ risk.validate(s);cashCase.validate(s);weekend.validate(s);coffee.validate(s);staff.validate(s);war.validate(s);damage.validate(s);road.validate(s);logistics.validate(s);tender.validate(s);term.validate(s);collection.validate(s);infra.validate(s);region.validate(s);capital.validate(s);seasonal.validate(s);
  const ids=new Set(),invoices=new Set();let lastEnd=0;
  for(const [j,c] of d.contracts.entries()){
   need(c.id==="FLEET_"+(j+1)&&[200,400].includes(c.litres)&&int(c.price,1,10000)&&int(c.start,lastEnd+1,23)&&int(c.end,c.start,23)&&int(c.delivered,0,c.litres*(c.end-c.start+1))&&["TRIAL","RETRY","EXTENDED"].includes(c.kind),"Kontrakt");

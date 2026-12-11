@@ -6,7 +6,7 @@ function run(html){
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]),w={};new Function("window","structuredClone",scripts[0])(w,x=>JSON.parse(JSON.stringify(x)));new Function("window",scripts[1])(w);
  const E=w.NR.engine,C=w.NR.config,stats=[];
  const root={innerHTML:"",addEventListener(){},querySelector(){return null}},doc={querySelector(){return root}},store={getItem(){return null},setItem(){}};const ui=new Function("window","document","localStorage",scripts[2].replace(/boot\(\);\s*$/,"")+";return {set(g){s=g},capitalPanel,fifthGate,campaignSummary}")(w,doc,store);
- let g=E.createGame(7,365);g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});
+ let g=E.createGame(7,365,{seasonal:false});g=E.apply(g,{type:"technical_policy",enabled:true,reserve:300000});
  while(g.phase==="DECISION"&&E.currentStory(g)?.arcId!=="ARC_020"){g=resolve(g,E,true);g=stock(g,E,C,true,3);g=E.apply(g,{type:"close"});if(g.day%30===0)check(E.save(g)===E.save(E.load(E.save(g))),"roundtrip "+g.day);}
  check(g.day===270&&g.progression.act===5&&E.progressionStatus(g).fifthUnlockedAt===180,"gate V and offer");check(g.technical.devices.some(d=>d.dueDay>400),"long technical inspection");ui.set(g);check(ui.fifthGate().includes("Wielki kapitał"),"gate UI");
  for(const route of ["INVESTOR","SELL","INDEPENDENT"]){let x=E.load(E.save(g)),st=E.currentStory(x),before=x;x=E.apply(x,{type:"story_choice",instanceId:st.instanceId,stage:st.stage,option:route});const q=E.capitalStatus(x);check(x.cash-before.cash===(route==="INVESTOR"?q.capital:0),"capital cash");check(x.storyIncomeToday===before.storyIncomeToday,"capital not revenue");
