@@ -3248,7 +3248,7 @@ const recovery=require('./recovery');
 const progression=require('./progression');
 const gastro=require('./gastro');
 const rivalBusiness=require('./rival-business');
-exports.VERSION = '0.3.37';
+exports.VERSION = '0.3.38';
 const seasonal=require('./seasonal');
 exports.seasonalStatus=seasonal.status;
 exports.procurementStatus=procurementStatus;
@@ -3849,7 +3849,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(f.day, 1, s.day);
 } }
 function save(s) { validate(s); return JSON.stringify(s); }
-function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20','0.3.21','0.3.22','0.3.23','0.3.24','0.3.25','0.3.26','0.3.27','0.3.28','0.3.29','0.3.30','0.3.31','0.3.32','0.3.33','0.3.34','0.3.35','0.3.36'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(60);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
+function load(raw) { const s = JSON.parse(raw); if(s && ['0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.3.10','0.3.11','0.3.12','0.3.13','0.3.14','0.3.15','0.3.16','0.3.17','0.3.18','0.3.19','0.3.20','0.3.21','0.3.22','0.3.23','0.3.24','0.3.25','0.3.26','0.3.27','0.3.28','0.3.29','0.3.30','0.3.31','0.3.32','0.3.33','0.3.34','0.3.35','0.3.36','0.3.37'].includes(s.rulesVersion) && s.schemaVersion===1){s.rulesVersion=exports.VERSION;if(!s.network.rivalBusiness)s.network.rivalBusiness=rivalBusiness.initial(s.seed,s.day);if(!s.gastro)s.gastro=gastro.init();if(!s.director)s.director=director.init(s.day,s.phase);else director.migrate(s);s.storyIncomeToday??=0;if(!s.recovery)s.recovery=recovery.init(s);if(!s.progression){s.progression=progression.init(60);if(s.phase!=='INSOLVENT')evaluateProgress(s);if(s.phase==='FINISHED'&&s.day===31){s.phase='DECISION';open(s);}}} validate(s); return s; }
 function validateBargain(s,o){const b=o.bargain;if(!b){need(o.status!=='RIVAL_SOLD'&&!(s.opportunities.bargaining===1&&opportunities_1.featured(o.created)),'Brak historii oferty');return;}const f=s.facts[b.offerFact-1];need(s.opportunities.bargaining===1&&s.seasonal&&opportunities_1.featured(o.created)&&Number.isSafeInteger(b.ask)&&b.ask>0&&f?.type==='offer_featured'&&f.day===o.created&&f.detail?.offerId===o.id&&f.detail.amount===b.ask,'Oferta wyróżniona');if(o.kind!=='FUEL')need(b.ask===opportunities_1.newOffers(s.seed,o.created).find(x=>x.kind===o.kind).price,'Cena wyjściowa');else {const r=s.dailyReports[o.created-1]?.rival??(o.created===s.day?s.network.rival:null);need(r&&b.ask===ratio(r.prices[P[0]]-r.margins[P[0]],88+opportunities_1.roll(s.seed,o.created,13,9),100)*1000,'Cena wyjściowa paliwa');}const r=b.response;if(r){const expected=opportunities_1.respond(s.seed,o,r.pct),ff=s.facts[r.factId-1];need([5,10,15].includes(r.pct)&&r.day>=o.created&&r.day<=o.expires&&r.day<=s.day&&r.outcome===expected.outcome&&r.price===expected.price&&o.price===r.price&&o.negotiated&&ff?.type===(r.outcome==='WITHDRAWN'?'offer_withdrawn':'offer_negotiated')&&ff.day===r.day&&ff.detail?.offerId===o.id&&ff.detail.amount===b.ask-r.price&&JSON.stringify(ff.detail.bargain)===JSON.stringify({pct:r.pct,...expected}),'Kontroferta');need((r.outcome==='WITHDRAWN')===(o.status==='WITHDRAWN'),'Odpowiedź sprzedawcy');}else need(!o.negotiated&&o.price===b.ask&&o.status!=='WITHDRAWN','Cena bez negocjacji');if(o.status==='RIVAL_SOLD'){const ff=s.facts[b.lostFact-1];need(b.lostDay<=s.day&&opportunities_1.rivalBuys(s.seed,o,b.lostDay)&&(!r||r.day<b.lostDay)&&ff?.type==='offer_rival_bought'&&ff.day===b.lostDay&&ff.detail?.offerId===o.id&&ff.detail.amount===o.price,'Zakup przez rywala');}else need(b.lostDay===null&&b.lostFact===null,'Nieaktualna sprzedaż rywala');if(o.status==='BOUGHT'){const p=b.purchase,l=s.ledger[p?.seq-1],ff=s.facts[p?.factId-1];need(p&&p.day>=o.created&&p.day<=o.expires&&p.day<=s.day&&(!r||r.day<=p.day)&&l?.type===(o.kind==='FUEL'?'order_prepayment':'capex')&&l.day===p.day&&l.amount===o.price&&l.cashDelta===-o.price&&ff?.type==='offer_bought'&&ff.day===p.day&&ff.detail?.offerId===o.id&&ff.detail.amount===o.price+(o.kind==='FUEL'?0:o.repairCost),'Zakup wynegocjowany');}else need(b.purchase===null,'Nieaktualny zakup');}
 function validateOpportunities(s) { need(s.opportunities && Array.isArray(s.opportunities.offers) && Array.isArray(s.opportunities.upgrades), 'Rynek ofert'); need(s.opportunities.bargaining===undefined||s.opportunities.bargaining===1&&s.seasonal&&s.progression.horizon===365,'Tryb negocjacji');const ids = new Set(); for (const o of s.opportunities.offers) {
     need(!ids.has(o.id) && ['DISPENSER', 'SHELVES', 'FUEL'].includes(o.kind) && o.id === `OFFER_${o.created}_${o.kind}`, 'ID oferty');
@@ -5610,6 +5610,17 @@ const artByEvent={EVT_001:'pump',EVT_002:'pump',EVT_003:'cash',EVT_004:'pylon',E
 function suggestedOrder(p){const i=P.indexOf(p),step=C.products[i].order_step,price=s.market[p].unitCost,capacity=E.freeCapacity(s,p),cash=Math.max(0,s.cash-E.cashRisk(s).totalDue),wanted=Math.max(0,2*stockTarget(p)-s.stock[p].quantity-pendingQty(p));return Math.min(Math.floor(capacity/step)*step,Math.floor(cash/price/step)*step,Math.ceil(wanted/step)*step)}
 function quickRestock(p){const q=suggestedOrder(p);return q>0?'<div class="quick-orders">'+a('Uzupełnij '+num(q)+' '+unit(p)+' · '+fmt(q*s.market[p].unitCost),'order',{productId:p,quantity:q},false,'primary')+'</div><p class="muted">Sugestia: zapas na ok. 2 dni bazowego / ostatniego popytu, z uwzględnieniem dostaw i gotówki na zobowiązania.</p>':''}
 
+function businessScenes(){
+ if(done())return [];
+ const q=[],lo=E.customerLoyalty(s),before=E.customerLoyalty({...s,day:s.day-1});
+ if(lo.enabled&&before.score>=35&&lo.score<35)q.push({id:'loyalty-loss:'+s.day,kind:'business',data:{type:'LOSS',score:lo.score}});
+ if(lo.enabled&&before.score<75&&lo.score>=75)q.push({id:'loyalty-gain:'+s.day,kind:'business',data:{type:'GAIN',score:lo.score}});
+ const rival=E.rivalStatus(s);
+ if(rival.pressure>=2&&!rival.closed&&rival.mode==='WAR'&&rival.last?.mode!=='WAR')q.push({id:'reactive-war:'+s.day,kind:'business',data:{type:'WAR'}});
+ const marketing=E.marketingStatus(s),last=marketing?.history.at(-1),offer=last&&marketing.offers.find(o=>o.id===last.kind);
+ if(offer&&s.day===last.day+offer.days){const rows=s.dailyReports.filter(r=>r.day>=last.day&&r.day<s.day),litres=rows.reduce((n,r)=>n+r.sales[P[0]].sold+r.sales[P[1]].sold,0),shop=rows.reduce((n,r)=>n+r.sales[P[2]].sold,0);q.push({id:'marketing-review:'+last.seq,kind:'business',data:{type:'MARKETING',label:offer.label,cost:offer.cost,litres,shop}});}
+ return q;
+}
 function guideQueue(st){
  const q=[],add=(id,kind,data)=>{if(!guideSeen.has(id))q.push({id,kind,data})};
  const last=s.dailyReports.at(-1);if(last&&done())add('report:'+last.day,'report',last);
@@ -5634,6 +5645,7 @@ function guideQueue(st){
   const rescue=E.currentRecovery(s);if(rescue)q.push({id:'recovery:'+s.day,kind:'recovery',data:rescue});
   const story=E.currentStory(s);if(story)q.push({id:'story:'+story.instanceId+':'+story.stage,kind:'storyline',data:story});
   if(s.opportunities.bargaining===1){const o=E.listOffers(s).find(o=>o.featured&&o.kind==='FUEL'&&o.created===s.day&&o.available);if(o)add('featured:'+o.id,'offer',o);}
+  for(const scene of businessScenes())add(scene.id,scene.kind,scene.data);
   if(forcedStage&&!reviewed(forcedStage))add(dayId(forcedStage),'stage',forcedStage);
   const risk=E.cashRisk(s);
   // Only first-day pricing and urgent finance require a dedicated review; other alerts are inline.
@@ -5653,6 +5665,11 @@ function guideModal(q){
   title=d.title;label='Decyzja dnia';
   body=art(artByEvent[d.id]||'cash',{warn:['EVT_001','EVT_064'].includes(d.id),fill:s.stock[P[1]].quantity/E.capacity(s,P[1])})+eventSpeech(d);
   actions=d.options.map(o=>a(o.label,'resolve',{option:o.option},!o.available,'primary')+'<p class="muted">'+esc(eventInfo[d.id]?.[o.option==='A'?3:4]||'')+(!o.available?' · '+esc(o.reason):'')+'</p>').join('')+manage('Sprawdź finanse przed decyzją','finance');
+ }else if(kind==='business'){
+  if(d.type==='LOSS'){title='Klienci przestają wracać';label='Grażyna · ORBITA';body=art('pump',{warn:true})+'<p>Coraz więcej kierowców odjeżdża bez tankowania. Lojalność spadła do '+d.score+'/100. Sprawdź zapasy i urządzenia, zanim zaczniemy wydawać pieniądze na reklamę.</p>';actions=ack('Przyjąłem informację')+manage('Sprawdź dostawy','supply')+manage('Sprawdź urządzenia','service');}
+  else if(d.type==='GAIN'){title='Klienci wracają';label='Rysiek · ORBITA';body=art('pylon')+'<p>Regularna dostępność paliwa procentuje. Lojalność wzrosła do '+d.score+'/100. Utrzymaj zapasy i sprawność urządzeń.</p>';actions=ack('Wracamy do pracy');}
+  else if(d.type==='WAR'){title='Fortuna odpowiada na nasze ceny';label='NAFTOMAX · konkurencja';body=art('pylon')+'<p>Przez co najmniej dwa z ostatnich trzech dni ORBITA była tańsza na obu paliwach. Konkurent rozpoczął wojnę cenową. Sprawdź ceny, zanim odpowiesz kolejną obniżką.</p>';actions=ack('Utrzymuję obecny plan')+manage('Porównaj ceny','network');}
+  else {title='Rozliczenie reklamy';label='Lusia · marketing';body=art('shop')+'<p>'+esc(d.label)+'</p><div class="split">'+mini('Koszt',fmt(d.cost))+mini('Paliwa w okresie',num(d.litres)+' l')+mini('Sklep w okresie',num(d.shop)+' szt.')+'</div><p>To rzeczywista sprzedaż w okresie reklamy, nie pomiar przyrostu spowodowanego wyłącznie kampanią.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź marketing','shop');}
  }else if(kind==='season-review'){
   title='Rozliczenie: '+d.title;label='Lusia · podsumowanie sezonu';body=art('shop')+'<div class="split">'+mini('Sprzedaż centrali',num(d.litres)+' l')+mini('Sklep',num(d.shop)+' szt.')+mini('Utracony popyt',num(d.lost)+' l')+mini('Koszt decyzji',fmt(d.cost))+mini('Wynik firmy po podatku',fmt(d.profit))+'</div><p>Wynik okresu obejmuje wszystkie działania firmy, nie tylko akcję sezonową.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź finanse','finance');
  }else if(kind==='regional'){
