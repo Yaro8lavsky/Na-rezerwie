@@ -1,0 +1,3 @@
+# Kronika ORBITY / NR-011B
+
+Read-only terminal summary from actual daily reports; shown automatically in final report and permanently in Reports. Revenue includes all channels; retail fuel volumes exclude fleet. Result excluding other income is separate from after-model-tax result and cash. Lost retail demand is grouped by stock, technical block, throughput; no invented sales or reward. Branch contribution and damage settlement shown when applicable. No engine/schema changes. Stub-DOM smoke test: [{"seed":42,"managed":false,"phase":"FINISHED","days":30},{"seed":1,"managed":true,"phase":"FINISHED","days":30},{"seed":2,"managed":true,"phase":"FINISHED","days":30}]. Full regression and physical browser QA pending.
