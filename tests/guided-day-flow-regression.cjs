@@ -16,6 +16,7 @@ function run(html){
  let q=queue(),before=saved();x.click({action:"guide-ack",args:{id:q.id}});check(queue().id===q.id&&saved()===before,"required event cannot be acknowledged");
  for(let day=1;day<=4;day++){
   let guard=0;
+  if(day>1){check(state().dailyReports.length===day-1,"report once");check(!x.api.queue().some(q=>q.kind==="report"),"ordinary report nonblocking");stats.reports++;if(day===2)reload();}
   while(queue()?.kind!=="summary"){
    check(++guard<60,"queue did not drain "+day);q=queue();before=saved();
    if(q.kind==="report"){check(q.data.day===day-1&&x.root.innerHTML.includes("Koniec dnia "+(day-1)),"report before new events");check(state().dailyReports.length===day-1,"report once");stats.reports++;if(day===2)reload();const ack=x.pick("guide-ack",a=>a.id===q.id);x.click(ack);check(saved()===before,"report ack read-only");x.click(ack);check(saved()===before&&queue()?.id!==q.id,"stale ack ignored");stats.stale++;}
@@ -25,8 +26,8 @@ function run(html){
    else {x.click(x.pick("guide-ack",a=>a.id===q.id));check(saved()===before,"ack read only");stats.ack++;}
   }
   if(day===1){x.click(x.pick("world-stage",a=>a.k==="supply"));check(queue()?.kind==="stage"&&queue().data==="supply","supply route");const p=E.PRODUCTS[0],match=x.api.orderForm(p,0).match(/<form data-form="order" data-day="(\d+)" data-seq="(\d+)"/);check(match,"stamped form");const form={dataset:{form:"order",p,day:match[1],seq:match[2]},values:{qty:"500"},reportValidity(){return true}};before=saved();x.submit(form);check(saved()!==before,"form order applied");check(state().pendingOrders.some(o=>o.productId===p&&o.quantity===500),"actual delivery");stats.orders++;before=saved();x.submit(form);check(saved()===before,"stale form rejected");stats.stale++;x.click(x.pick("guide-ack",a=>a.id===queue().id));}
-  check(queue()?.kind==="summary","ready to close");
-  const b=choose("close");x.click(b);check(state().day===day+1&&state().dailyReports.length===day,"day exactly once");check(queue()?.kind==="report","automatic report");check(mem.get(K)===saved(),"persisted action");const now=saved();x.click(b);check(saved()===now,"double close rejected");stats.stale++;stats.days++;
+  check(queue()?.kind==="summary","ready to close");if(day>1)check(x.root.innerHTML.includes("Rozliczenie dnia "+(day-1)),"report available inline");
+  const b=choose("close");x.click(b);check(state().day===day+1&&state().dailyReports.length===day,"day exactly once");check(!x.api.queue().some(q=>q.kind==="report"),"no ordinary report modal");check(mem.get(K)===saved(),"persisted action");const now=saved();x.click(b);check(saved()===now,"double close rejected");stats.stale++;stats.days++;
  }
  check(stats.days===4&&stats.reports===3&&stats.orders===1&&stats.reloads===1,"coverage");return stats;
 }
