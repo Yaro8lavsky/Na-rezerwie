@@ -8,24 +8,24 @@
       {
         "npc": "NPC_003",
         "mood": "neutral",
-        "text": "Zlecono diagnostykę. Najpierw ustalimy, co się stało, a później będziemy rozmawiać o kosztach."
+        "text": "Diagnostyka zlecona. Najpierw pacjent, potem rachunek. Tylko pacjent akurat nie zarabia."
       },
       {
         "npc": "NPC_001",
         "mood": "reassuring",
-        "text": "Majster ma sprawdzić urządzenie. Ja tylko chciałem wiedzieć, kiedy znowu będzie można sprzedawać."
+        "text": "Majster ustala przyczynę. Ja w tym czasie ustalam, czym zapłacę ludziom."
       }
     ],
     "B": [
       {
         "npc": "NPC_003",
         "mood": "facepalm",
-        "text": "Czekamy na wycenę. Urządzenie jest wyłączone, a od czekania jeszcze żaden odmierzacz się nie naprawił."
+        "text": "Czekamy na wycenę. Odmierzacz nie czyta kalendarza, sam się nie naprawi."
       },
       {
         "npc": "NPC_001",
         "mood": "nervous",
-        "text": "Na razie czekamy. To też jest pewna forma działania, tylko bez przychodów."
+        "text": "Na razie oszczędzamy na naprawie. Sprzedaż też oszczędzamy. Całą."
       }
     ]
   },
@@ -38,12 +38,12 @@
       {
         "npc": "NPC_003",
         "mood": "satisfied",
-        "text": "Naprawa zlecona. Jak skończę, wtedy będzie można mówić o sprawnym urządzeniu."
+        "text": "Zlecenie jest. Jak skończę, dam znać. Niech Rysiek jeszcze nie zamawia orkiestry."
       },
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Koszt naprawy mamy w rozliczeniu. Teraz pozostaje odzyskać sprzedaż."
+        "text": "Naprawę wpisałam do kosztów. Przychodu z nadziei nie wpisuję."
       }
     ],
     "B": [
@@ -55,7 +55,7 @@
       {
         "npc": "NPC_002",
         "mood": "skeptical",
-        "text": "Nie ma kosztu naprawy. Nie ma też sprzedaży paliwa. Proszę uwzględnić obie informacje."
+        "text": "Kosztu naprawy nie ma. Sprzedaży też. W księgach wyjątkowo piękna symetria."
       }
     ]
   },
@@ -68,24 +68,24 @@
       {
         "npc": "NPC_001",
         "mood": "confident",
-        "text": "Zlecono naprawę stanowiska. Nareszcie drukarka ma szansę wrócić do pracy."
+        "text": "Drukarka idzie do naprawy. Wreszcie coś u nas ma zapewnioną przyszłość."
       },
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Drukarka ma zostać naprawiona. Fakturę proszę przekazać normalnie."
+        "text": "Jak przyjdzie faktura, proszę jej nie kłaść pod drukarką. Już jedną awarię mamy."
       }
     ],
     "B": [
       {
         "npc": "NPC_001",
         "mood": "nervous",
-        "text": "Przenosimy obsługę do drugiej kasy. Zawsze mówiłem, że trzeba mieć plan zapasowy."
+        "text": "Przenosimy ludzi do drugiej kasy. Optymalizacja, jak to mówią w telewizji."
       },
       {
         "npc": "NPC_002",
         "mood": "irritated",
-        "text": "Drukarka nie pracuje, więc reszta ma pracować za dwie."
+        "text": "Jedna kasa nie działa, druga pracuje za dwie. Wypłata oczywiście jedna."
       }
     ]
   },
@@ -173,14 +173,14 @@
       {
         "npc": "NPC_002",
         "mood": "skeptical",
-        "text": "Zamówienie z dopłatą wpisane. Każdy grosz na litrze jest nadal groszem."
+        "text": "Dopłata wpisana. Hurtownikowi życzę zdrowia, bo na nasze pieniądze zawsze może liczyć."
       }
     ],
     "B": [
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Informujemy o ograniczonej dostępności. Lepiej tak niż obiecywać towar, którego nie ma."
+        "text": "Wywiesimy kartkę o ograniczonej dostępności. Papieru na razie nie brakuje."
       }
     ]
   },
@@ -366,14 +366,14 @@
       {
         "npc": "NPC_002",
         "mood": "skeptical",
-        "text": "Kredyt uruchomiony. Przypominam, że bank nie prowadzi działalności charytatywnej."
+        "text": "Kredyt wpisany. Rysiek się cieszy, bank się cieszy. Tylko ja mam dostęp do harmonogramu rat."
       }
     ],
     "B": [
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Tym razem bez nowego kredytu. Proszę nie mylić tego z brakiem starych rat."
+        "text": "Bez nowego kredytu. Starych rat proszę nie traktować jak zamkniętego rozdziału."
       }
     ]
   },
@@ -385,14 +385,14 @@
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Przeglądamy raport miesiąca. Przychód to nie zysk, a gotówka to nie majątek."
+        "text": "Przychód to nie zysk. Gdyby był, Rysiek już by mieszkał w Monako."
       }
     ],
     "B": [
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Sprawdzamy wartość majątku. Segregator z fakturami sam się nie wycenia."
+        "text": "Sprawdzam majątek. Wyceniam rzeczy, nie wspomnienia Ryśka o tym, ile za nie dał."
       }
     ]
   },
@@ -405,24 +405,24 @@
       {
         "npc": "NPC_001",
         "mood": "confident",
-        "text": "Zamówiliśmy wyposażenie do kawy. Może jeszcze będziemy znani z czegoś poza paliwem."
+        "text": "Ekspres zamówiony. Jeszcze chwila i będziemy mieli zachodnią stację. Przynajmniej z zapachu."
       },
       {
         "npc": "NPC_002",
         "mood": "skeptical",
-        "text": "Dziewięćset złotych za wyposażenie zapisane. Teraz kawa musi znaleźć klientów."
+        "text": "Dziewięćset złotych w kosztach. Kawa od jutra musi pracować, bo ekspres nie przyjechał na wczasy."
       }
     ],
     "B": [
       {
         "npc": "NPC_001",
         "mood": "reassuring",
-        "text": "Zostajemy przy dotychczasowej ofercie. Na kawę przyjdzie pora."
+        "text": "Zostajemy przy starej ofercie. Ameryka poczeka."
       },
       {
         "npc": "NPC_002",
         "mood": "sarcastic",
-        "text": "Nie wydaliśmy dziewięciuset złotych. To też jest konkretna decyzja."
+        "text": "Dziewięćset złotych zostało w kasie. Chociaż jeden dzisiejszy cud ma dokumentację."
       }
     ]
   },
@@ -491,14 +491,14 @@
       {
         "npc": "NPC_001",
         "mood": "confident",
-        "text": "Oby ludzie przyszli nie tylko do toalety."
+        "text": "Oby ludzie przyszli nie tylko do toalety. Wójt przemawia za darmo, a my za wszystko płacimy."
       }
     ],
     "B": [
       {
         "npc": "NPC_001",
         "mood": "reassuring",
-        "text": "Nie każda impreza musi mieć naszą fakturę."
+        "text": "Niech gmina świętuje. Ja już mam dość imprez, po których zostają faktury."
       }
     ]
   },
@@ -510,14 +510,14 @@
       {
         "npc": "NPC_003",
         "mood": "facepalm",
-        "text": "Dzieci po dzieciach. Lepiej zapobiegać niż szukać części."
+        "text": "Dzieci po dzieciach. Wolę przegląd od szukania części po całym województwie."
       }
     ],
     "B": [
       {
         "npc": "NPC_003",
         "mood": "neutral",
-        "text": "Ograniczamy ruch. Sprawa nie zniknęła."
+        "text": "Ograniczamy ruch. To nie jest naprawa, tylko odroczenie kolejnego telefonu do mnie."
       }
     ]
   },
@@ -567,14 +567,14 @@
       {
         "npc": "NPC_002",
         "mood": "skeptical",
-        "text": "Dyplomu nie księguje się jako gotówki."
+        "text": "Dyplomu nie księguje się jako gotówki. Nawet jak wisi w złotej ramce."
       }
     ],
     "B": [
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Za 150 zł można zrobić coś bardziej przydatnego."
+        "text": "Za sto pięćdziesiąt złotych wolę kupić coś, co nie wymaga gwoździa do ściany."
       }
     ]
   },
@@ -605,14 +605,14 @@
       {
         "npc": "NPC_002",
         "mood": "irritated",
-        "text": "Premia kosztuje. Wymiana całej załogi też."
+        "text": "Premia kosztuje. Wymiana całej załogi też. Na razie wybrałam tańszy rodzaj katastrofy."
       }
     ],
     "B": [
       {
         "npc": "NPC_002",
         "mood": "neutral",
-        "text": "Mniej ruchu, mniej zmęczenia."
+        "text": "Ograniczamy ruch. Ludzie odpoczną, a segregator z wynikami będzie trochę cieńszy."
       }
     ]
   },
@@ -643,14 +643,14 @@
       {
         "npc": "NPC_001",
         "mood": "angry",
-        "text": "Cena na pylonie zmieniona. Teraz liczymy klientów."
+        "text": "Cena na pylonie zmieniona. Jak przyjadą klienci, będziemy mieli co liczyć. Marży trochę mniej."
       }
     ],
     "B": [
       {
         "npc": "NPC_001",
         "mood": "reassuring",
-        "text": "Nie każda reklama konkurenta wymaga naszej paniki."
+        "text": "Nie każda reklama konkurenta wymaga naszej paniki. Mamy własne powody."
       }
     ]
   },
