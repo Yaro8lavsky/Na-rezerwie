@@ -5887,6 +5887,14 @@ function diagnosisPanel(){
   let msg=x.job?'Naprawa blokady zlecona. Planowane zdjęcie blokady '+date(x.job.dueDay)+'.':
    x.active?'Rozstrzygnij aktywną sprawę: '+(x.active==='EVT_002'?'Janusz oddzwania.':'Wczoraj działało.'):
    x.callback?'Oczekiwanie na wycenę: najwcześniej '+date(x.callback.dueDay)+'.':'Brak terminu w kolejce. Sprawdź bieżące sprawy.';
+  if(x.active==='EVT_002'){
+   const ev=E.currentEvent(s),opt=ev?.options.find(o=>o.option==='A');
+   if(opt?.available){
+    const preview=E.apply(s,{type:'resolve',option:opt.option,eventId:ev.id});
+    const job=preview.repairQueue.find(r=>r.unblock);
+    if(job)msg+=' Fachowa naprawa: '+fmt(s.cash-preview.cash)+' · planowane zdjęcie blokady '+date(job.dueDay)+'.';
+   }else if(opt)msg+=' Fachowa naprawa niedostępna: '+opt.reason+'.';
+  }
   html+='<div class="section"><strong>Blokada fabularna obu paliw</strong><p>'+esc(msg)+' Naprawa urządzenia w warsztacie nie usuwa tej blokady.</p>'+(x.active?button('Wróć do bieżącej decyzji','guide-open',{},false,'small'):'')+'</div>';
  }
  if(m.offline.length)html+='<p>Nominalna przepustowość sprawnych dystrybutorów: '+num(m.available)+' / '+num(m.nominal)+' l/d. Bieżąca łączna przepustowość silnika: '+num(m.capacity)+' l/d.</p>';
