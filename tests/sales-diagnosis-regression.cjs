@@ -16,13 +16,13 @@ function run(html){
   if(g.fuel_blocked){
    m=at(g);ok(m.rows.every(r=>r.blocked&&r.causes.includes('SCENARIO')),'actual scenario blocks both fuels');
    const kind=m.scenario.job?'job':m.scenario.active?'active':m.scenario.callback?'callback':'other';found[kind]??=g.day;
-   ok(api.diagnosisPanel().includes('Naprawa urządzenia w warsztacie nie usuwa tej blokady'),'no false advice');
+   ok(api.diagnosisPanel().includes('Naprawa urządzenia w warsztacie nie usuwa tej blokady'),'no false advice');if(m.scenario.active==='EVT_002'&&E.currentEvent(g).options[0].available){ok(api.diagnosisPanel().includes('650,00 zł'),'actual repair quote');ok(E.save(g)===E.save(E.load(E.save(g))),'quote preserves save');found.quote=g.day;}
   }
   g=resolve(g);if(g.fuel_blocked&&g.repairQueue.some(r=>r.unblock)){m=at(g);ok(m.scenario.job.dueDay>g.day,'scheduled unblock');found.job??=g.day;}
   if(g.phase==='DECISION')g=E.apply(g,{type:'close'});
   if(found.job&&found.callback&&found.active)break;
  }
- ok(found.active&&found.callback&&found.job,'actual event lifecycle');
+ ok(found.active&&found.callback&&found.job&&found.quote,'actual event lifecycle and quote');
  return {checks:n,found};
 }
 if(require.main===module)console.log(JSON.stringify(run(require("node:fs").readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8"))));module.exports={run};
