@@ -5807,17 +5807,50 @@ function inventoryAlertModel(p){
  const q=done()||s.day>=E.progressionStatus(s).horizon?0:suggestedOrder(p),cost=q*s.market[p].unitCost;
  return {p,qty,target,incoming,next,critical,low,q,cost,days:qty/target,blocked:p!==P[2]&&(s.fuel_blocked||E.technicalStatus(s).blockedProducts.includes(p))};
 }
+// NR-019C.1: one quoted restock, using the existing order operation for each product.
+function restockPlan(products=P){
+ if(done()||s.day>=E.progressionStatus(s).horizon)return {items:[],total:0,reserve:0};
+ const reserve=E.cashRisk(s).totalDue;let budget=Math.max(0,s.cash-reserve);
+ const candidates=P.filter(p=>products.includes(p)).map(inventoryAlertModel)
+  .filter(x=>x.critical||x.low).sort((a,b)=>a.days-b.days||P.indexOf(a.p)-P.indexOf(b.p));
+ const items=[];
+ for(const x of candidates){
+  const step=C.products[P.indexOf(x.p)].order_step,price=s.market[x.p].unitCost;
+  const quantity=Math.min(x.q,Math.floor(budget/price/step)*step);
+  if(quantity>0){const cost=quantity*price;items.push({productId:x.p,quantity,cost});budget-=cost;}
+ }
+ return {items,total:items.reduce((n,x)=>n+x.cost,0),reserve};
+}
+function restockBatch(action){
+ if(action.expectedDay!==s.day||action.expectedActionSeq!==s.actionSeq)throw Error('Nieaktualne zamówienie. Sprawdź nowy plan.');
+ const plan=restockPlan();
+ if(!plan.items.length||JSON.stringify(action.items)!==JSON.stringify(plan.items))throw Error('Plan zakupów zmienił się. Sprawdź nowe ilości i ceny.');
+ let next=s;
+ for(const x of plan.items){
+  if(next.cash-x.cost<E.cashRisk(next).totalDue)throw Error('Zakup naruszyłby rezerwę na płatności.');
+  const after=E.apply(next,{type:'order',productId:x.productId,quantity:x.quantity,expectedDay:next.day,expectedActionSeq:next.actionSeq});
+  if(next.cash-after.cash!==x.cost)throw Error('Zmiana ceny zamówienia.');
+  next=after;
+ }
+ return next;
+}
+function restockPanel(){
+ const plan=restockPlan();if(!plan.items.length)return '';
+ return '<div class="section"><h3>Uzupełnij zapasy jednym zamówieniem</h3>'+plan.items.map(x=>'<p>'+esc(name(x.productId)+' · '+num(x.quantity)+' '+unit(x.productId)+' · '+fmt(x.cost))+'</p>').join('')+
+ '<p>Razem: <strong>'+fmt(plan.total)+'</strong> · Gotówka po zakupie: '+fmt(s.cash-plan.total)+'</p><p class="muted">Rezerwa na znane dzisiejsze płatności: '+fmt(plan.reserve)+'. Pierwszeństwo mają najniższe zapasy w dniach popytu. Dostawy nie usuwają blokad technicznych i nie dotrą przed dzisiejszą sprzedażą.</p>'+
+ a('Zatwierdź wszystkie · '+fmt(plan.total),'restock_batch',{items:plan.items},false,'primary')+'</div>';
+}
 function inventoryAlerts(products=P){
  if(done())return '';
  const list=products.map(inventoryAlertModel).filter(x=>x.critical||x.low||x.blocked);
  if(!list.length)return '<p class="muted">Zapasy: bez pilnych braków w sprawdzanym zakresie.</p>';
- return '<section class="section" aria-label="Alerty zapasów"><h3>Zapasy — działaj przed sprzedażą</h3>'+list.map(x=>{
+ return '<section class="section" aria-label="Alerty zapasów"><h3>Zapasy — działaj przed sprzedażą</h3>'+(products===P?restockPanel():'')+list.map(x=>{
  const title=x.blocked?'Sprzedaż ograniczona: '+name(x.p):x.qty===0?'BRAK: '+name(x.p):x.critical?'PILNE: kończy się '+name(x.p):'Uzupełnij '+name(x.p);
  const pending=x.next?' · w drodze '+num(x.incoming)+' '+unit(x.p)+'; najbliższa dostawa '+date(x.next.dueDay):' · brak dostaw w drodze';
  const detail='Zapas '+num(x.qty)+' '+unit(x.p)+' (~'+x.days.toFixed(1)+' dnia popytu)'+pending+'.';
  const warning=x.critical?' Dzisiejsza sprzedaż może być ograniczona. Nowe zamówienie nie dotrze przed dzisiejszą sprzedażą.':'';
  const reason=x.q?'':s.day>=E.progressionStatus(s).horizon?'Koniec kampanii — nie rekomenduję kolejnego zakupu.':x.low?'Brak bezpiecznej ilości do zamówienia: sprawdź gotówkę, pojemność i minimalną partię.':'Zapas wraz z dostawami pokrywa modelowy cel; nie zamawiaj drugi raz bez sprawdzenia.';
- return '<div class="section"><strong class="'+(x.critical||x.blocked?'alert':'')+'">'+esc(title)+'</strong><p>'+esc(detail+warning)+'</p>'+(x.blocked?'<p class="alert">Sprawdź urządzenia; dostawa nie usuwa awarii.</p>'+button('Sprawdź serwis','world-stage',{k:'service'},false,'small'):'')+
+ return '<div class="section"><strong class="'+(x.critical||x.blocked?'alert':'')+'">'+esc(title)+'</strong><p>'+esc(detail+warning)+'</p>'+(x.blocked?'<p class="alert">'+(s.fuel_blocked?'Aktywna blokada scenariuszowa sprzedaży. Sprawdź bieżącą sprawę lub zlecenie usuwające blokadę. ':'Urządzenia ograniczają sprzedaż. ' )+'Dostawa nie usuwa blokady.</p>'+button('Sprawdź serwis','world-stage',{k:'service'},false,'small'):'')+
  (x.q?a('Zamów '+num(x.q)+' '+unit(x.p)+' · '+fmt(x.cost),'order',{productId:x.p,quantity:x.q},false,'primary')+'<p class="muted">Płatność teraz. Gotówka po zakupie: '+fmt(s.cash-x.cost)+'. Dostawa standardowo następnego dnia, możliwe opóźnienie.</p>':'<p class="muted">'+esc(reason)+'</p>')+
  button('Szczegóły '+name(x.p),'world-stage',{k:x.p===P[2]?'shop':'supply'},false,'small')+'</div>';
  }).join('')+'<p class="muted">Pokrycie orientacyjne: większy z popytu bazowego i wczorajszego. Sugestia uwzględnia zamówienia w drodze, pojemność, partię i dzisiejsze płatności; nie gwarantuje przyszłej sprzedaży.</p></section>';
@@ -6193,7 +6226,7 @@ function render(){
  (modal||q[0]?.kind==='summary'?'':guideModal(q))+'<footer class="day-foot">'+button('Podgląd stacji','guide-manage',{tab:'station'},false,'small')+button('Zapis gry','export',{},false,'small')+button('Wczytaj zapis','import',{},false,'small')+button('Nowa gra','new',{},false,'small')+'</footer></main>'+(modal?guideModal(q):'');if(modal)root.querySelector('.guide-dialog')?.focus();else if(screen!==previousScreen)root.querySelector('.guide-dialog')?.scrollIntoView?.({block:'nearest'});previousScreen=screen;
 }
 
-function transact(action){try{if(saveLocked)throw Error('Najpierw odzyskaj kampanię');if(action.type==='close'&&guideQueue(N.getNarrative(s))[0]?.kind!=='summary')throw Error('Najpierw rozstrzygnij pilną sprawę dnia.');const before=s;const next=E.apply(s,action);s=next;lastImpact=impact(before,next,action);persist();if(action.type==='close'||action.type==='resolve'||action.type==='story_choice'||action.type==='recovery_action'){guideHidden=false;forcedStage=null;}guideSave();isError=false;message=action.type==='close'?'Dzień rozliczony.':action.type==='resolve'?'Decyzja zapisana.':'Operacja wykonana.';if(action.type==='close'&&done())tab='reports';render()}catch(err){message=err.message;isError=true;render()}}
+function transact(action){try{if(saveLocked)throw Error('Najpierw odzyskaj kampanię');if(action.type==='close'&&guideQueue(N.getNarrative(s))[0]?.kind!=='summary')throw Error('Najpierw rozstrzygnij pilną sprawę dnia.');const before=s;const next=action.type==='restock_batch'?restockBatch(action):E.apply(s,action);s=next;lastImpact=impact(before,next,action);persist();if(action.type==='close'||action.type==='resolve'||action.type==='story_choice'||action.type==='recovery_action'){guideHidden=false;forcedStage=null;}guideSave();isError=false;message=action.type==='close'?'Dzień rozliczony.':action.type==='resolve'?'Decyzja zapisana.':'Operacja wykonana.';if(action.type==='close'&&done())tab='reports';render()}catch(err){message=err.message;isError=true;render()}}
 root.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;const args=JSON.parse(b.dataset.args||'{}');switch(b.dataset.action){case'device-focus':if(!E.listDevices(s).some(d=>d.id===args.id))break;focusedDevice=args.id;guideHidden=true;tab='service';message='';isError=false;render();break;case'device-clear':focusedDevice=null;render();break;case'world-stage':focusedDevice=null;if(!dayStages.some(x=>x[0]===args.k)||done())break;forcedStage=args.k;guideSeen.delete(dayId(args.k));guideHidden=false;guideSave();message='';isError=false;render();break;case'guide-revisit':forcedStage=args.id.split(':').at(-1);guideSeen.delete(args.id);guideHidden=false;guideSave();message='';isError=false;render();break;case'guide-ack':{const q=guideQueue(N.getNarrative(s))[0];if(q?.id!==args.id||['event','storyline','recovery','summary'].includes(q.kind))break;guideAck(args.id);message='';isError=false;render();break;}case'guide-open':guideHidden=false;message='';isError=false;render();break;case'guide-manage':focusedDevice=null;if(!tabs.some(t=>t[0]===args.tab))break;guideHidden=true;tab=args.tab;message='';isError=false;render();break;case'engine':transact(args);break;case'tab':focusedDevice=null;if(!tabs.some(t=>t[0]===args.tab))break;tab=args.tab;message='';isError=false;render();break;case'interview':interviewId=args.id;tab='story';message='';render();break;case'export':{if(s)downloadSave(E.save(s),`NR-1998-dzien-${s.day}-seed-${s.seed}.json`);break}case'export-raw':{try{const raw=localStorage.getItem(args.slot==='backup'?backupKey:args.slot==='damaged'?damagedKey:key);if(raw===null)throw Error('Brak danych w tej kopii');downloadSave(raw,'NR-odzyskiwanie-'+args.slot+'.json')}catch(err){message=err.message;isError=true;render()}break}case'import':document.querySelector('#importFile').click();break;case'new':{if(!confirm('Rozpocząć nową kampanię? Dotychczasowy zapis lokalny zostanie zastąpiony.'))break;const x=prompt('Ziarno kampanii (0–4294967295). Puste = losowe.','');if(x===null)break;const seed=x.trim()===''?crypto.getRandomValues(new Uint32Array(1))[0]:Number(x);try{const next=fresh(seed);replaceCampaign(next);message='Nowa kampania.';isError=false;render()}catch(err){message=err.message;isError=true;render()}break}}});
 root.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();if(!f.reportValidity())return;const d=new FormData(f),val=k=>Number(d.get(k)),cents=k=>Math.round(val(k)*100),submit=a=>transact({...a,expectedDay:Number(f.dataset.day),expectedActionSeq:Number(f.dataset.seq)});switch(f.dataset.form){case'order':submit({type:'order',productId:f.dataset.p,quantity:val('qty')});break;case'borrow':case'repay':submit({type:f.dataset.form,amount:cents('amount')});break;case'policy':submit({type:'technical_policy',enabled:d.has('enabled'),reserve:cents('reserve')});break;case'branch':submit({type:'branch_reserve',reserve:cents('reserve')});break;case'maintenance':submit({type:'maintenance',points:val('points')});break}});
 root.addEventListener('input',e=>{const f=e.target.closest('form');const o=f?.querySelector('[data-cost]');if(o&&e.target.type==='number')o.textContent=fmt(Math.max(0,Number(e.target.value)||0)*Number(o.dataset.cost))});
