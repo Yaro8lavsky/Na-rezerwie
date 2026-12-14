@@ -15,12 +15,22 @@ async function run(){
  try{
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve)});
   const url="http://127.0.0.1:"+server.address().port+"/";
-  child=spawn(browser,["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1280,900","about:blank"],{stdio:["ignore","ignore","pipe"]});
-  child.stderr.on("data",x=>{stderr=(stderr+x).slice(-6000)});
-  child.on("error",e=>errors.push(e.message));
-  const portFile=path.join(profile,"DevToolsActivePort");for(let i=0;i<100&&!fs.existsSync(portFile);i++){if(child.exitCode!==null)throw Error("Chrome exited: "+stderr);await sleep(100);}
-  assert.ok(fs.existsSync(portFile),"Chrome debugging endpoint");
-  const port=fs.readFileSync(portFile,"utf8").split("\n")[0],tabs=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json(),page=tabs.find(x=>x.type==="page");
+  let endpoint=null;
+  for(let attempt=1;attempt<=2&&!endpoint;attempt++){
+   const attemptProfile=path.join(profile,"attempt-"+attempt);fs.mkdirSync(attemptProfile);
+   stderr="";
+   child=spawn(browser,["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--disable-background-networking","--disable-extensions","--no-first-run","--remote-debugging-address=127.0.0.1","--remote-debugging-port=0","--user-data-dir="+attemptProfile,"--window-size=1280,900","about:blank"],{stdio:["ignore","ignore","pipe"]});
+   child.stderr.on("data",x=>{stderr=(stderr+x).slice(-6000)});
+   let launchError=null;child.on("error",e=>{launchError=e.message});
+   const portFile=path.join(attemptProfile,"DevToolsActivePort");
+   for(let i=0;i<300&&!fs.existsSync(portFile)&&child.exitCode===null&&!launchError;i++)await sleep(100);
+   if(fs.existsSync(portFile)){endpoint=fs.readFileSync(portFile,"utf8").split("\n")[0];break;}
+   console.warn("Chrome launch attempt "+attempt+" failed: "+(launchError||"endpoint unavailable")+"\n"+stderr);
+   const failed=child;if(failed.exitCode===null&&!launchError){failed.kill();await new Promise(r=>{if(failed.exitCode!==null)r();else{failed.once("exit",r);setTimeout(r,1500).unref()}});}
+   child=null;
+  }
+  assert.ok(endpoint,"Chrome debugging endpoint after two attempts: "+stderr);
+  const tabs=await (await fetch("http://127.0.0.1:"+endpoint+"/json/list")).json(),page=tabs.find(x=>x.type==="page");
   assert.ok(page,"browser page");ws=new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true})});
   ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id){const p=requests.get(m.id);if(p){requests.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}}else if(m.method==="Runtime.exceptionThrown")errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);});
