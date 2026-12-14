@@ -1,0 +1,18 @@
+name: Browser smoke
+on:
+  push:
+    branches: [nr-011a-story, 'nr-018-rc*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build:check
+      - run: node tests/browser-smoke.cjs
