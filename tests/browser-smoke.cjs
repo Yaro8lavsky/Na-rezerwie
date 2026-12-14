@@ -45,7 +45,7 @@ async function run(){
    const b=buttons.find(b=>b.action==="engine"&&b.args.type==="resolve"&&b.args.option==="B")||buttons.find(b=>b.action==="engine"&&b.args.type==="resolve")||buttons.find(b=>b.action==="engine"&&b.args.type==="story_choice"&&b.args.option==="DECLINE")||buttons.find(b=>b.action==="engine"&&b.args.type==="story_choice")||buttons.find(b=>b.action==="engine"&&b.args.type==="recovery_action"&&b.args.option==="PLAN")||buttons.find(b=>b.action==="guide-ack");
    assert.ok(b,"unhandled choice: "+t);await click(b.action,b.args);
   }throw Error("queue did not drain");};
-  const stats={days:0,reports:0,orders:0,reloads:0,recoveries:0};
+  const stats={days:0,reports:0,orders:0,reloads:0,recoveries:0,inspections:0,borrow:0,repay:0,invalidImports:0};
   assert.equal((await state()).day,1);
   assert.ok(await evalJS("!!document.querySelector('.day-shell[inert]')"),"initial event modal must make background inert");
   await drain();
@@ -55,11 +55,40 @@ async function run(){
   const order=await evalJS("(()=>{const f=document.querySelector('.guide-dialog form[data-form=order][data-p=PRODUCT_001]');if(!f)return false;f.querySelector('input[name=qty]').value='500';if(!f.checkValidity())return false;f.requestSubmit();return true})()");
   assert.ok(order,"order form");const ordered=await state();assert.equal(ordered.pendingOrders.filter(o=>o.productId==="PRODUCT_001"&&o.quantity===500).length,1);assert.ok(ordered.cash<before.cash);stats.orders++;
   await drain();
-  for(let day=1;day<=4;day++){
+  const submitAmount=async(kind,amount)=>{
+   assert.ok(await evalJS("(()=>{const f=document.querySelector('.guide-dialog form[data-form="+kind+"]');if(!f)return false;f.querySelector('input[name=amount]').value="+JSON.stringify(String(amount))+";if(!f.checkValidity())return false;f.requestSubmit();return true})()"),"finance form "+kind);
+  };
+  await click("world-stage",{k:"finance"},".day-shell");
+  assert.equal(await title(),"Finanse");
+  const finances=await state();
+  await submitAmount("borrow",1000);let financial=await state();assert.equal(financial.cash,finances.cash+100000);assert.equal(financial.debt,finances.debt+100000);stats.borrow++;
+  await submitAmount("repay",1000);financial=await state();assert.equal(financial.cash,finances.cash);assert.equal(financial.debt,finances.debt);stats.repay++;
+  await drain();
+  await click("world-stage",{k:"service"},".day-shell");
+  const device=await evalJS("(()=>{const b=[...document.querySelectorAll('.guide-dialog button[data-action=engine]')].find(b=>!b.disabled&&JSON.parse(b.dataset.args).type==='device_inspect');return b?JSON.parse(b.dataset.args).deviceId:null})()");
+  assert.ok(device,"available inspection");const preInspection=await state();
+  await click("engine",{type:"device_inspect",deviceId:device});const postInspection=await state();assert.ok(postInspection.technical.devices.find(d=>d.id===device).job);assert.ok(postInspection.cash<preInspection.cash);stats.inspections++;
+  await drain();
+  const replenish=async()=>{
+   await click("world-stage",{k:"supply"},".day-shell");
+   for(const p of ["PRODUCT_001","PRODUCT_002"]){
+    const did=await evalJS("(()=>{const b=[...document.querySelectorAll('.guide-dialog .quick-orders button[data-action=engine]')].find(b=>!b.disabled&&JSON.parse(b.dataset.args).productId==="+JSON.stringify(p)+");if(!b)return false;b.click();return true})()");
+    if(did)stats.orders++;
+   }
+   await drain();
+   await click("world-stage",{k:"shop"},".day-shell");
+   const did=await evalJS("(()=>{const b=document.querySelector('.guide-dialog .quick-orders button[data-action=engine]:not([disabled])');if(!b)return false;b.click();return true})()");
+   if(did)stats.orders++;await drain();
+  };
+  for(let day=1;day<=15;day++){
+   if(day>1)await replenish();
    await click("engine",{type:"close"});const g=await state();assert.equal(g.day,day+1);assert.equal(g.dailyReports.length,day);assert.equal(await title(),"Koniec dnia "+day);stats.days++;stats.reports++;
-   if(day===1){const saved=await raw();await cdp("Page.reload");await wait("document.querySelector('#guide-title')?.textContent==='Koniec dnia 1'","report not restored");assert.equal(await raw(),saved);stats.reloads++;}
+   if(day===1||day===10){const saved=await raw();await cdp("Page.reload");await wait("document.querySelector('#guide-title')?.textContent==="+JSON.stringify("Koniec dnia "+day),"report not restored");assert.equal(await raw(),saved);stats.reloads++;}
    await drain();
   }
+  const beforeImport=await raw();
+  await evalJS("(()=>{const f=document.querySelector(\'#importFile\'),d=new DataTransfer();d.items.add(new File([\'invalid json\'],\'invalid.json\',{type:\'application/json\'}));f.files=d.files;f.dispatchEvent(new Event(\'change\'));return true})()");
+  await wait("document.body.innerText.includes(\'Import odrzucony\')","invalid import did not show error");assert.equal(await raw(),beforeImport);stats.invalidImports++;
   const checkpoint=await evalJS("localStorage.getItem("+JSON.stringify(key+":backup")+")");assert.ok(checkpoint,"backup exists");
   await evalJS("localStorage.setItem("+JSON.stringify(key)+",'broken-json')");
   await cdp("Page.reload");await wait("!!document.querySelector('.guide-dialog')&&localStorage.getItem("+JSON.stringify(key)+")!=='broken-json'","backup not recovered");
