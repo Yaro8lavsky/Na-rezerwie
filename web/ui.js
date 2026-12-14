@@ -144,10 +144,44 @@ const eventInfo={...{"EVT_061":["Rysiek","Ekipa budowlana szuka stacji do tankow
  EVT_051:['Rysiek','Możemy zacząć sprzedawać kawę.','npc_001_confident_1998','900 zł, wyposażenie gotowe następnego dnia.','Bez inwestycji.'],
  EVT_054:['Rysiek','Brakuje towaru na sklepowej półce.','npc_001_nervous_1998','100 sztuk według ceny hurtowej.','Bez zakupu; popyt sklepu dziś -5%.']
 };
+const periodDialogue={
+  "EVT_001": "Dzieci po dzieciach. Stacja paliw bez paliwa. Rysiek, ty chyba otworzyłeś muzeum. Sprzedaż zablokowana, trzeba ustalić przyczynę.",
+  "EVT_002": "Mam wycenę. Złożyłem ją na biurku, żebyś mógł przy niej spokojnie dostać zawału. Instalacja do czasu naprawy stoi.",
+  "EVT_003": "Drukarka padła. W tym kraju człowiek może nie mieć na chleb, ale na rolkę papieru do kasy musi mieć.",
+  "EVT_004": "Pylon nie świeci. Z daleka wyglądamy jak zakład pogrzebowy, tylko z gorszym parkingiem.",
+  "EVT_011": "Hurtownia dzwoniła. Mają dodatkowy tysiąc litrów dziewięćdziesiątki piątki. Pieniądze też by mogli mieć, ale akurat chcą nasze.",
+  "EVT_013": "Przyszedł faks. Dwa tysiące litrów benzyny z rabatem. Pierwszy raz od tygodnia ta maszyna wypluła coś poza rachunkiem.",
+  "EVT_014": "Może opuścimy cenę benzyny? Niech chociaż klienci mają dzisiaj udany dzień.",
+  "EVT_015": "Diesel się kończy. Hurtownik ma pięćset litrów, tylko z dopłatą. Prawdziwy przyjaciel. Wie, kiedy człowiek nie ma wyboru.",
+  "EVT_021": "Nie ma komu stanąć na zmianie. Na papierze mamy załogę, w rzeczywistości mam telefon i nerwicę.",
+  "EVT_022": "Przydałby się ktoś do pomocy. Kierowcy już robią sobie herbatę w termosach, takie mamy tempo.",
+  "EVT_024": "Przyszedł chłopak pytać o robotę. Ma dwie ręce, chce pracować i jeszcze nie wie, ile płacimy.",
+  "EVT_025": "Może ich przeszkolimy. Bo instrukcja leży pod radiem i służy do wyrównania nóżki.",
+  "EVT_031": "Klient przyszedł z reklamacją i paragonem. Najgorszy rodzaj klienta. Ma dokumenty.",
+  "EVT_032": "Wrócił ten od reklamacji. Ja wiedziałem, że mamy stałych klientów. Tylko nie o takich mi chodziło.",
+  "EVT_033": "Znaleźli portfel. Wreszcie jakiś majątek na stacji, tylko nie nasz.",
+  "EVT_035": "Kolejka do kasy jak po cukier za komuny. Tylko wtedy ludzie mieli więcej cierpliwości.",
+  "EVT_042": "Bank łaskawie proponuje tysiąc złotych kredytu. Oni przynajmniej wiedzą, z czego będą żyć w przyszłym miesiącu.",
+  "EVT_050": "Koniec miesiąca. Mam dwa segregatory: w jednym pieniądze, których nie mamy, w drugim rzeczy, za które jeszcze płacimy.",
+  "EVT_051": "Kupmy ekspres. W Niemczech podobno na stacji można wypić kawę, a nie tylko zapytać o drogę do toalety.",
+  "EVT_054": "Na półce zostało tyle towaru, że można już urządzać wystawę fotograficzną.",
+  "EVT_061": "Ekipa z budowy szuka stacji do tankowania. W końcu ktoś w Niedorzeczu ma robotę. Może przy okazji będziemy mieli i my.",
+  "EVT_062": "Kierownik budowy chce zostać na kolejne cztery dni, ale oczekuje lepszej obsługi. Zaczyna się przyzwyczajać do luksusu.",
+  "EVT_063": "Gmina robi festyn. Będzie disco polo, kiełbasa i wystąpienie wójta. Spróbujmy zarobić przynajmniej na dwóch pierwszych.",
+  "EVT_064": "Słyszysz to? To nie radio. To urządzenie prosi o emeryturę. Trzeba ograniczyć ruch albo zlecić przegląd.",
+  "EVT_065": "Przyjechał producent z tańszym towarem. Mówi, że schodzi jak świeże bułki. U niego, jak widać, nie zeszło.",
+  "EVT_066": "Dostawca ma wolny termin i półtora tysiąca litrów ON z rabatem. Faks jeszcze ciepły. Kasa już stygnie.",
+  "EVT_067": "Gazeta robi konkurs na przedsiębiorcę. Sto pięćdziesiąt złotych za zgłoszenie. Ciekawe, czy za bankructwo dają dyplom pocieszenia.",
+  "EVT_068": "Redakcja chce zrobić materiał o stacji. Może wreszcie pojawimy się w gazecie nie w rubryce ogłoszeń komorniczych.",
+  "EVT_069": "Ludzie są zmęczeni. Premia kosztuje, ale niech pan spróbuje wycenić zmianę, na którą nikt nie przyszedł.",
+  "EVT_070": "Jakiś facet ogląda stację i wypytuje o obsługę. Albo duża firma, albo ktoś, komu zalegamy pieniądze.",
+  "EVT_071": "Konkurencja reklamuje tańsze paliwo. Jak tak dalej pójdzie, będziemy się licytować, kto pierwszy zdejmie szyld.",
+  "EVT_072": "Plac trzeba posprzątać. Jak klient przyjedzie z urzędu, nie będzie wiedział, czy kontroluje stację, czy skład złomu."
+};
 function eventSpeech(d){
  const x=eventInfo[d.id];if(!x)return '<p>Wybierz reakcję na zdarzenie.</p>';
  const p=x[2].replace('npc_001_neutral','npc_001_reassuring');
- return daySpeech(x[0],'portrait/'+p+'.webp',x[1]);
+ return daySpeech(x[0],'portrait/'+p+'.webp',periodDialogue[d.id]||x[1]);
 }
 function stageContent(k){
  const next=button('Zatwierdź i przejdź dalej →','guide-ack',{id:dayId(k)},false,'primary');
@@ -351,10 +385,10 @@ function guideModal(q){
   body=art(artByEvent[d.id]||'cash',{warn:['EVT_001','EVT_064'].includes(d.id),fill:s.stock[P[1]].quantity/E.capacity(s,P[1])})+eventSpeech(d);
   actions=d.options.map(o=>a(o.label,'resolve',{option:o.option},!o.available,'primary')+'<p class="muted">'+esc(eventInfo[d.id]?.[o.option==='A'?3:4]||'')+(!o.available?' · '+esc(o.reason):'')+'</p>').join('')+manage('Sprawdź finanse przed decyzją','finance');
  }else if(kind==='business'){
-  if(d.type==='LOSS'){title='Klienci przestają wracać';label='Grażyna · ORBITA';body=art('pump',{warn:true})+'<p>Coraz więcej kierowców odjeżdża bez tankowania. Lojalność spadła do '+d.score+'/100. Sprawdź zapasy i urządzenia, zanim zaczniemy wydawać pieniądze na reklamę.</p>';actions=ack('Przyjąłem informację')+manage('Sprawdź dostawy','supply')+manage('Sprawdź urządzenia','service');}
-  else if(d.type==='GAIN'){title='Klienci wracają';label='Rysiek · ORBITA';body=art('pylon')+'<p>Regularna dostępność paliwa procentuje. Lojalność wzrosła do '+d.score+'/100. Utrzymaj zapasy i sprawność urządzeń.</p>';actions=ack('Wracamy do pracy');}
-  else if(d.type==='WAR'){title='Fortuna odpowiada na nasze ceny';label='NAFTOMAX · konkurencja';body=art('pylon')+'<p>Przez co najmniej dwa z ostatnich trzech dni ORBITA była tańsza na obu paliwach. Konkurent rozpoczął wojnę cenową. Sprawdź ceny, zanim odpowiesz kolejną obniżką.</p>';actions=ack('Utrzymuję obecny plan')+manage('Porównaj ceny','network');}
-  else {title='Rozliczenie reklamy';label='Lusia · marketing';body=art('shop')+'<p>'+esc(d.label)+'</p><div class="split">'+mini('Koszt',fmt(d.cost))+mini('Paliwa w okresie',num(d.litres)+' l')+mini('Sklep w okresie',num(d.shop)+' szt.')+'</div><p>To rzeczywista sprzedaż w okresie reklamy, nie pomiar przyrostu spowodowanego wyłącznie kampanią.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź marketing','shop');}
+  if(d.type==='LOSS'){title='Klienci przestają wracać';label='Grażyna · ORBITA';body=art('pump',{warn:true})+'<p>Grażyna: Rysiek, ludzie już nie pytają, kiedy będzie paliwo. Pytają, którędy do konkurencji. Lojalność spadła do '+d.score+'/100. Sprawdź zapasy i urządzenia, zanim zaczniemy wydawać pieniądze na reklamę.</p>';actions=ack('Przyjąłem informację')+manage('Sprawdź dostawy','supply')+manage('Sprawdź urządzenia','service');}
+  else if(d.type==='GAIN'){title='Klienci wracają';label='Rysiek · ORBITA';body=art('pylon')+'<p>Rysiek: Ludzie wracają. Nawet jeden z Poloneza, który obiecał, że więcej nogi u nas nie postawi. Lojalność wzrosła do '+d.score+'/100. Utrzymaj zapasy i sprawność urządzeń.</p>';actions=ack('Wracamy do pracy');}
+  else if(d.type==='WAR'){title='Fortuna odpowiada na nasze ceny';label='NAFTOMAX · konkurencja';body=art('pylon')+'<p>Rysiek: Fortuna podobno kazał przemalować tablicę. Jak się obaj uprzemy, to za miesiąc będziemy handlować dystrybutorami. Przez co najmniej dwa z ostatnich trzech dni ORBITA była tańsza na obu paliwach. Konkurent rozpoczął wojnę cenową. Sprawdź ceny, zanim odpowiesz kolejną obniżką.</p>';actions=ack('Utrzymuję obecny plan')+manage('Porównaj ceny','network');}
+  else {title='Rozliczenie reklamy';label='Lusia · marketing';body=art('shop')+'<p>'+esc(d.label)+'</p><div class="split">'+mini('Koszt',fmt(d.cost))+mini('Paliwa w okresie',num(d.litres)+' l')+mini('Sklep w okresie',num(d.shop)+' szt.')+'</div><p>Lusia: Gazeta zarobiła na pewno. My musimy to jeszcze policzyć. To rzeczywista sprzedaż w okresie reklamy, nie pomiar przyrostu spowodowanego wyłącznie kampanią.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź marketing','shop');}
  }else if(kind==='season-review'){
   title='Rozliczenie: '+d.title;label='Lusia · podsumowanie sezonu';body=art('shop')+'<div class="split">'+mini('Sprzedaż centrali',num(d.litres)+' l')+mini('Sklep',num(d.shop)+' szt.')+mini('Utracony popyt',num(d.lost)+' l')+mini('Koszt decyzji',fmt(d.cost))+mini('Wynik firmy po podatku',fmt(d.profit))+'</div><p>Wynik okresu obejmuje wszystkie działania firmy, nie tylko akcję sezonową.</p>';actions=ack('Przyjąłem rozliczenie')+manage('Sprawdź finanse','finance');
  }else if(kind==='regional'){
