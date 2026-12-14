@@ -116,25 +116,29 @@ async function run(){
    await wait("typeof window.__nrCheckpoint==='undefined'&&!!document.querySelector('.guide-dialog')&&localStorage.getItem("+JSON.stringify(key)+")==="+JSON.stringify(save),"checkpoint not loaded: "+name);
    assert.equal(await raw(),save);
   };
+  const openNetwork=async()=>{
+   await click("guide-manage",{tab:"city"},".day-shell");
+   await click("tab",{tab:"network"},".shell");
+  };
   await loadCheckpoint("lease");await drain();
-  await click("world-stage",{k:"network"},".day-shell");const preLease=await state(),lease=engine.networkStatus(preLease).lease;
+  await openNetwork();const preLease=await state(),lease=engine.networkStatus(preLease).lease;
   assert.ok(lease.available);
-  await click("engine",{type:"lease_station"});
+  await click("engine",{type:"lease_station"},".shell");
   const leased=await state();assert.ok(leased.network.branch);assert.equal(preLease.cash-leased.cash,lease.deposit+lease.stockCost);
   assert.equal(leased.ledger.filter(l=>l.type==="branch_deposit").length,1);advanced.lease++;
   await loadCheckpoint("transport");await drain();
-  await click("world-stage",{k:"network"},".day-shell");
-  const tripArgs=await evalJS("(()=>{const b=[...document.querySelectorAll('.guide-dialog button[data-action=engine]')].find(b=>!b.disabled&&JSON.parse(b.dataset.args).type==='transport_order'&&JSON.parse(b.dataset.args).stationId==='STATION_002');return b?JSON.parse(b.dataset.args):null})()");
+  await openNetwork();
+  const tripArgs=await evalJS("(()=>{const b=[...document.querySelectorAll('.shell button[data-action=engine]')].find(b=>!b.disabled&&JSON.parse(b.dataset.args).type==='transport_order'&&JSON.parse(b.dataset.args).stationId==='STATION_002');return b?JSON.parse(b.dataset.args):null})()");
   assert.ok(tripArgs,"destination transport button");
   const preTrip=await state(),quote=engine.logisticsQuote(preTrip,tripArgs.productId,tripArgs.quantity,tripArgs.stationId);
   assert.ok(quote.available);
-  await click("engine",{type:"transport_order",stationId:"STATION_002",productId:tripArgs.productId,quantity:tripArgs.quantity});
+  await click("engine",{type:"transport_order",stationId:"STATION_002",productId:tripArgs.productId,quantity:tripArgs.quantity},".shell");
   let transported=await state();const trip=engine.logisticsStatus(transported).trips.at(-1);
   assert.equal(trip.stationId,"STATION_002");assert.equal(preTrip.cash-transported.cash,quote.cost);
   assert.equal(transported.stock[tripArgs.productId].quantity,preTrip.stock[tripArgs.productId].quantity);
   assert.equal(transported.network.branch.stock[tripArgs.productId].quantity,preTrip.network.branch.stock[tripArgs.productId].quantity);
   assert.ok(transported.network.branch.orders.some(o=>o.ledgerSeq===trip.orderId));advanced.transport++;
-  await drain();
+  await click("guide-open",{},".shell");await drain();
   for(let i=0;i<4;i++){
    await click("engine",{type:"close"});transported=await state();
    const delivered=engine.logisticsStatus(transported).trips.find(t=>t.orderId===trip.orderId);
