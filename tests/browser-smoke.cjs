@@ -38,10 +38,11 @@ async function run(){
    const found=await evalJS("(()=>{const list=[...document.querySelectorAll("+sel+"+' button[data-action]')];const b=list.find(b=>!b.disabled&&!b.closest('[inert]')&&b.getClientRects().length&&b.dataset.action==="+act+"&&Object.entries("+args+").every(([k,v])=>JSON.parse(b.dataset.args||'{}')[k]===v));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()");
    assert.ok(found,"button not found: "+action+" "+args+" at "+await title());
   };
-  const drain=async()=>{for(let i=0;i<60;i++){
+  const drain=async(stop=null)=>{for(let i=0;i<60;i++){
    const t=await title();if(t==="Odprawa dnia")return;
    const buttons=await evalJS("Array.from(document.querySelectorAll('.guide-dialog .guide-actions button[data-action]')).filter(b=>!b.disabled&&!b.closest('[inert]')).map(b=>({action:b.dataset.action,args:JSON.parse(b.dataset.args||'{}')}))");
    assert.ok(buttons.length,"no options: "+t);
+   if(stop&&buttons.some(b=>b.action==="engine"&&Object.entries(stop).every(([k,v])=>b.args[k]===v)))return;
    const b=buttons.find(b=>b.action==="engine"&&b.args.type==="resolve"&&b.args.option==="B")||buttons.find(b=>b.action==="engine"&&b.args.type==="resolve")||buttons.find(b=>b.action==="engine"&&b.args.type==="story_choice"&&b.args.option==="DECLINE")||buttons.find(b=>b.action==="engine"&&b.args.type==="story_choice")||buttons.find(b=>b.action==="engine"&&b.args.type==="recovery_action"&&b.args.option==="PLAN")||buttons.find(b=>b.action==="guide-ack");
    assert.ok(b,"unhandled choice: "+t);await click(b.action,b.args);
   }throw Error("queue did not drain");};
@@ -93,7 +94,59 @@ async function run(){
   await evalJS("localStorage.setItem("+JSON.stringify(key)+",'broken-json')");
   await cdp("Page.reload");await wait("!!document.querySelector('.guide-dialog')&&localStorage.getItem("+JSON.stringify(key)+")!=='broken-json'","backup not recovered");
   assert.equal(await raw(),checkpoint);assert.equal(await evalJS("localStorage.getItem("+JSON.stringify(key+":damaged")+")"),"broken-json");stats.recoveries++;
-  assert.equal(errors.length,0,"uncaught browser errors: "+errors.join("\n"));console.log(JSON.stringify({browser,stats,uncaughtErrors:errors.length}));
+
+  // Advanced scenarios start from actual engine-generated saves, not edited balances.
+  const engine=require("../src/engine.js"),config=require("../config/economy_1998.json");
+  const fixtures=require("./browser-advanced-checkpoints.cjs").build(engine,config);
+  const advanced={lease:0,transport:0,transportDelivered:0,tenderBid:0,car:0,agreement:0,bankruptcy:0};
+  const loadCheckpoint=async(name)=>{
+   const save=fixtures[name];
+   await evalJS("(()=>{window.__nrCheckpoint=true;localStorage.setItem("+JSON.stringify(key)+","+JSON.stringify(save)+");localStorage.removeItem('na-rezerwie:guided-ui:1');localStorage.removeItem("+JSON.stringify(key+":backup")+");return true})()");
+   await cdp("Page.reload");
+   await wait("typeof window.__nrCheckpoint==='undefined'&&!!document.querySelector('.guide-dialog')&&localStorage.getItem("+JSON.stringify(key)+")==="+JSON.stringify(save),"checkpoint not loaded: "+name);
+   assert.equal(await raw(),save);
+  };
+  await loadCheckpoint("lease");await drain();
+  await click("world-stage",{k:"network"},".day-shell");const preLease=await state(),lease=engine.networkStatus(preLease).lease;
+  assert.ok(lease.available);
+  await click("engine",{type:"lease_station"});
+  const leased=await state();assert.ok(leased.network.branch);assert.equal(preLease.cash-leased.cash,lease.deposit+lease.stockCost);
+  assert.equal(leased.ledger.filter(l=>l.type==="branch_deposit").length,1);advanced.lease++;
+  await loadCheckpoint("transport");await drain();
+  await click("world-stage",{k:"network"},".day-shell");
+  const tripArgs=await evalJS("(()=>{const b=[...document.querySelectorAll('.guide-dialog button[data-action=engine]')].find(b=>!b.disabled&&JSON.parse(b.dataset.args).type==='transport_order'&&JSON.parse(b.dataset.args).stationId==='STATION_002');return b?JSON.parse(b.dataset.args):null})()");
+  assert.ok(tripArgs,"destination transport button");
+  const preTrip=await state(),quote=engine.logisticsQuote(preTrip,tripArgs.productId,tripArgs.quantity,tripArgs.stationId);
+  assert.ok(quote.available);
+  await click("engine",{type:"transport_order",stationId:"STATION_002",productId:tripArgs.productId,quantity:tripArgs.quantity});
+  let transported=await state();const trip=engine.logisticsStatus(transported).trips.at(-1);
+  assert.equal(trip.stationId,"STATION_002");assert.equal(preTrip.cash-transported.cash,quote.cost);
+  assert.equal(transported.stock[tripArgs.productId].quantity,preTrip.stock[tripArgs.productId].quantity);
+  assert.equal(transported.network.branch.stock[tripArgs.productId].quantity,preTrip.network.branch.stock[tripArgs.productId].quantity);
+  assert.ok(transported.network.branch.orders.some(o=>o.ledgerSeq===trip.orderId));advanced.transport++;
+  await drain();
+  for(let i=0;i<4;i++){
+   await click("engine",{type:"close"});transported=await state();
+   const delivered=engine.logisticsStatus(transported).trips.find(t=>t.orderId===trip.orderId);
+   if(delivered.delivered!==null){assert.equal(transported.ledger[delivered.transferSeq-1].type,"branch_delivery_transfer");advanced.transportDelivered++;break;}
+   assert.equal(transported.phase,"DECISION");await drain();
+  }
+  assert.equal(advanced.transportDelivered,1,"branch delivery did not arrive");
+  await loadCheckpoint("tender");
+  const tenderId=engine.currentStory(await state()).instanceId;
+  await drain({type:"story_choice",instanceId:tenderId,option:"LOW"});
+  await click("engine",{type:"story_choice",instanceId:tenderId,option:"LOW"});
+  const bid=engine.tenderStatus(await state());assert.equal(bid.stage,"BID");assert.ok(bid.bid.price>0);advanced.tenderBid++;
+  await loadCheckpoint("crisis");await drain({type:"recovery_action",option:"CAR"});
+  const preCar=await state();await click("engine",{type:"recovery_action",option:"CAR"});
+  const car=await state();assert.equal(car.recovery.car.status,"RESERVED");assert.equal(car.recovery.car.due,preCar.day+2);assert.equal(car.cash,preCar.cash);advanced.car++;
+  await loadCheckpoint("crisis");await drain({type:"recovery_action",option:"BANK"});
+  const preBank=await state();await click("engine",{type:"recovery_action",option:"BANK"});
+  const bank=await state();assert.equal(bank.recovery.bankUsed,true);assert.equal(bank.payableDue,preBank.payableDue+35000);assert.equal(bank.debt,preBank.debt);advanced.agreement++;
+  await loadCheckpoint("terminal");await drain();await click("engine",{type:"close"});
+  const terminal=await state();assert.equal(terminal.phase,"INSOLVENT");assert.equal(await title(),"Twoja historia ORBITY");
+  assert.ok(await evalJS("document.querySelector('.guide-dialog').innerText.toLowerCase().includes('bankructwo')"));advanced.bankruptcy++;
+  assert.equal(errors.length,0,"uncaught browser errors: "+errors.join("\n"));console.log(JSON.stringify({browser,stats,advanced,uncaughtErrors:errors.length}));
  }finally{if(ws)ws.close();if(child){child.kill();await new Promise(r=>{if(child.exitCode!==null)r();else{child.once("exit",r);setTimeout(r,1500).unref()}})}await new Promise(r=>server.close(r));try{fs.rmSync(profile,{recursive:true,force:true})}catch{}}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
