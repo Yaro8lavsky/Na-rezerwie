@@ -12,6 +12,7 @@
     "audit:baseline": "node tests/audit-baseline.cjs",
     "audit:progression": "node tests/progression-prototype.cjs",
     "assets:import": "node scripts/import-stage1-assets.cjs",
-    "assets:audit": "node scripts/audit-assets.cjs"
+    "assets:audit": "node scripts/audit-assets.cjs",
+    "test:stress": "node tests/engine-stress-regression.cjs"
   }
 }
