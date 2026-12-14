@@ -510,7 +510,7 @@ else if (s.day > s.progression.horizon)
     s.phase = 'FINISHED';
 else
     open(s); }
-function apply(old, a) { validate(old); need(old.phase === 'DECISION', 'Kampania zakończona'); const s = structuredClone(old); s.actionSeq++; switch (a.type) {
+function apply(old, a) { validate(old); need(old.phase === 'DECISION', 'Kampania zakończona'); need(a&&typeof a==='object','Nieprawidłowa akcja'); need(a.expectedDay===undefined||a.expectedDay===old.day,'Nieaktualny dzień decyzji'); need(a.expectedActionSeq===undefined||a.expectedActionSeq===old.actionSeq,'Nieaktualny stan decyzji'); const s = structuredClone(old); s.actionSeq++; switch (a.type) {
     case 'gastro_enable':case 'gastro_price':case 'gastro_equipment':case 'gastro_buy':gastro.act(s,a,{spend:(...args)=>spend(s,...args)});break;
     case 'staff_policy':director.staffPolicy(s,a,storyHooks(s));break;
     case 'recovery_action':recovery.act(s,a.option,recoveryHooks(s));break;
@@ -592,6 +592,7 @@ function apply(old, a) { validate(old); need(old.phase === 'DECISION', 'Kampania
     case 'resolve': {
         need(s.pendingEvent && (a.option === 'A' || a.option === 'B'), 'Brak karty/opcja');
         const c = getCard(s.pendingEvent);
+        need(a.eventId===undefined||a.eventId===c.id,'Nieaktualna karta zdarzenia');
         const es = c.options[a.option].effects;
         effects(s, es);
         fact(s, 'decision', c.id, a.option, es);
