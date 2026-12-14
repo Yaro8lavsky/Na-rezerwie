@@ -277,11 +277,11 @@ function daySummary(){
  return '<p>Wybierz to, czym chcesz się zająć. Możesz zamknąć dzień bez przeglądania wszystkich działów.</p>'+
  '<div class="split">'+mini('Gotówka',fmt(s.cash))+mini('Dzisiejsze płatności',fmt(risk.totalDue))+'</div>'+
  (risk.shortfallBeforeSales>0?'<p class="alert">Uwaga: przed sprzedażą brakuje '+fmt(risk.shortfallBeforeSales)+' na zobowiązania.</p>':'')+
- inventoryAlerts()+ownerPulse()+progressionPanel()+recoveryPanel()+riskPanel()+cashCasePanel()+damagePanel()+weekendPanel() +fleetPanel()+roadPanel()+tenderPanel()+'<h3>Sprawy do uwagi · '+alerts.length+'</h3>'+tasks+
+ inventoryAlerts()+ownerPulse()+recoveryPanel()+'<h3>Sprawy do uwagi · '+alerts.length+'</h3>'+tasks+
  '<details'+(offers.length||n.lease.window&&!n.branch?' open':'')+'><summary>Oferty i rozwój · '+(offers.length+(n.lease.window&&!n.branch?1:0))+'</summary>'+deals+
  '<div class="actions">'+button('Giełda i negocjacje','guide-manage',{tab:'market'},false,'small')+button('Konkurencja i dzierżawa','guide-manage',{tab:'network'},false,'small')+'</div>'+
  (n.lease.window&&!n.branch?'<p>Oferta dzierżawy do '+date(n.lease.window.expires)+' · wymagane '+fmt(n.lease.requiredCash)+'</p>':'')+'</details>'+
- (last?'<details><summary>Wczorajsze rozliczenie · '+fmt(last.profit)+'</summary>'+report+'</details>':'');
+ '<details><summary>Rozwój, kontrakty i otwarte sprawy</summary>'+progressionPanel()+riskPanel()+cashCasePanel()+damagePanel()+weekendPanel()+fleetPanel()+roadPanel()+tenderPanel()+'</details>'+ (last?'<details><summary>Wczorajsze rozliczenie · '+fmt(last.profit)+'</summary>'+report+'</details>':'');
 }
 
 
@@ -391,13 +391,13 @@ function inventoryAlertModel(p){
 function inventoryAlerts(products=P){
  if(done())return '';
  const list=products.map(inventoryAlertModel).filter(x=>x.critical||x.low||x.blocked);
- if(!list.length)return '<p class="muted">Zapasy PB95, ON i towaru: bez pilnych braków w sprawdzanym zakresie.</p>';
+ if(!list.length)return '<p class="muted">Zapasy: bez pilnych braków w sprawdzanym zakresie.</p>';
  return '<section class="section" aria-label="Alerty zapasów"><h3>Zapasy — działaj przed sprzedażą</h3>'+list.map(x=>{
  const title=x.blocked?'Sprzedaż ograniczona: '+name(x.p):x.qty===0?'BRAK: '+name(x.p):x.critical?'PILNE: kończy się '+name(x.p):'Uzupełnij '+name(x.p);
  const pending=x.next?' · w drodze '+num(x.incoming)+' '+unit(x.p)+'; najbliższa dostawa '+date(x.next.dueDay):' · brak dostaw w drodze';
  const detail='Zapas '+num(x.qty)+' '+unit(x.p)+' (~'+x.days.toFixed(1)+' dnia popytu)'+pending+'.';
  const warning=x.critical?' Dzisiejsza sprzedaż może być ograniczona. Nowe zamówienie nie dotrze przed dzisiejszą sprzedażą.':'';
- const reason=x.q?'':s.day>=E.progressionStatus(s).horizon?'Koniec kampanii — nie rekomenduję kolejnego zakupu.':x.low?'Brak bezpiecznej ilości do zamówienia: sprawdź gotówkę, pojemność i minimalną partię.':'Dostawy w drodze pokrywają modelowy cel zapasu; nie zamawiaj drugi raz bez sprawdzenia.';
+ const reason=x.q?'':s.day>=E.progressionStatus(s).horizon?'Koniec kampanii — nie rekomenduję kolejnego zakupu.':x.low?'Brak bezpiecznej ilości do zamówienia: sprawdź gotówkę, pojemność i minimalną partię.':'Zapas wraz z dostawami pokrywa modelowy cel; nie zamawiaj drugi raz bez sprawdzenia.';
  return '<div class="section"><strong class="'+(x.critical||x.blocked?'alert':'')+'">'+esc(title)+'</strong><p>'+esc(detail+warning)+'</p>'+(x.blocked?'<p class="alert">Sprawdź urządzenia; dostawa nie usuwa awarii.</p>'+button('Sprawdź serwis','world-stage',{k:'service'},false,'small'):'')+
  (x.q?a('Zamów '+num(x.q)+' '+unit(x.p)+' · '+fmt(x.cost),'order',{productId:x.p,quantity:x.q},false,'primary')+'<p class="muted">Płatność teraz. Gotówka po zakupie: '+fmt(s.cash-x.cost)+'. Dostawa standardowo następnego dnia, możliwe opóźnienie.</p>':'<p class="muted">'+esc(reason)+'</p>')+
  button('Szczegóły '+name(x.p),'world-stage',{k:x.p===P[2]?'shop':'supply'},false,'small')+'</div>';
@@ -407,7 +407,7 @@ function marginCoach(){
  if(done())return '';
  const fixed=E.cashRisk(s).operatingDue,base=P.reduce((n,p,i)=>n+C.products[i].base_demand*(s.market[p].price-s.market[p].unitCost),0);
  const max=P.reduce((n,p,i)=>n+C.products[i].base_demand*(Math.max(1,s.market[p].unitCost+C.products[i].margin_choices.at(-1)+s.market[p].adjust)-s.market[p].unitCost),0);
- return '<div class="section"><h3>Czy ceny pokrywają koszty?</h3><div class="split">'+mini('Dzienne koszty operacyjne i odsetki',fmt(fixed))+mini('Marża przy popycie bazowym',fmt(base))+mini('Nadwyżka przed dodatkowymi kosztami',fmt(base-fixed))+mini('Marża przy najwyższych ustawieniach',fmt(max))+'</div><p class="'+(base-fixed<10000?'alert':'muted')+'">'+(base-fixed<10000?'Mały bufor na awarie i inne wydatki. Rozważ wyższą marżę, ale obserwuj ceny rywala i utracony popyt.':'Masz modelowy bufor. Sprawdzaj rzeczywistą sprzedaż i koszty.')+'</p><p class="muted">Ilustracja przy pełnym popycie bazowym i bieżącej cenie hurtowej, nie prognoza wyniku. Nie obejmuje zmian popytu, kosztu historycznego zapasu, podatku, napraw ani rat kapitałowych.</p></div>';
+ return '<div class="section"><h3>Czy ceny pokrywają koszty?</h3><div class="split">'+mini('Dzienne koszty firmy i odsetki',fmt(fixed))+mini('Marża ORBITY 1 przy popycie bazowym',fmt(base))+mini('Różnica przed dodatkowymi kosztami',fmt(base-fixed))+mini('Marża przy najwyższych ustawieniach',fmt(max))+'</div><p class="'+(base-fixed<10000?'alert':'muted')+'">'+(base-fixed<10000?'Mały bufor na awarie i inne wydatki. Rozważ wyższą marżę, ale obserwuj ceny rywala i utracony popyt.':'Masz modelowy bufor. Sprawdzaj rzeczywistą sprzedaż i koszty.')+'</p><p class="muted">Ilustracja przy pełnym popycie bazowym i bieżącej cenie hurtowej, nie prognoza wyniku. Nie obejmuje zmian popytu, kosztu historycznego zapasu, podatku, napraw, rat kapitałowych ani wpływów z innych punktów i kontraktów.</p></div>';
 }
 function ownerPulse(){
  if(done())return '';
@@ -770,8 +770,8 @@ function render(){
  if(guideHidden||(!q.length&&done())){renderDashboard();return}
  const completed=dayCompleted(),modal=!['stage','summary'].includes(q[0]?.kind),screen=q[0]?.id||'';
  root.innerHTML='<main class="day-shell" '+(modal?'inert aria-hidden="true"':'')+'><header class="day-header"><div class="eyebrow">Niedorzecze · 1998</div><div class="brand">NA <b>REZERWIE</b> / ORBITA</div><p><strong>Dzień '+Math.min(s.day,E.progressionStatus(s).horizon)+' / '+E.progressionStatus(s).horizon+' · '+date(Math.min(s.day,E.progressionStatus(s).horizon))+'</strong></p><div class="day-money"><div><small>Gotówka</small><strong>'+fmt(s.cash)+'</strong></div><div><small>Dług</small><strong>'+fmt(creditDebt(s))+'</strong></div></div></header>'+
- saveWarning()+worldBoard(q)+impactHtml()+worldNews(st)+
- (modal?'':guideModal(q))+'<footer class="day-foot">'+button('Podgląd stacji','guide-manage',{tab:'station'},false,'small')+button('Zapis gry','export',{},false,'small')+button('Wczytaj zapis','import',{},false,'small')+button('Nowa gra','new',{},false,'small')+'</footer></main>'+(modal?guideModal(q):'');if(modal)root.querySelector('.guide-dialog')?.focus();else if(screen!==previousScreen)root.querySelector('.guide-dialog')?.scrollIntoView?.({block:'nearest'});previousScreen=screen;
+ saveWarning()+(q[0]?.kind==='summary'?guideModal(q):'')+worldBoard(q)+impactHtml()+worldNews(st)+
+ (modal||q[0]?.kind==='summary'?'':guideModal(q))+'<footer class="day-foot">'+button('Podgląd stacji','guide-manage',{tab:'station'},false,'small')+button('Zapis gry','export',{},false,'small')+button('Wczytaj zapis','import',{},false,'small')+button('Nowa gra','new',{},false,'small')+'</footer></main>'+(modal?guideModal(q):'');if(modal)root.querySelector('.guide-dialog')?.focus();else if(screen!==previousScreen)root.querySelector('.guide-dialog')?.scrollIntoView?.({block:'nearest'});previousScreen=screen;
 }
 
 function transact(action){try{if(saveLocked)throw Error('Najpierw odzyskaj kampanię');if(action.type==='close'&&guideQueue(N.getNarrative(s))[0]?.kind!=='summary')throw Error('Najpierw rozstrzygnij pilną sprawę dnia.');const before=s;const next=E.apply(s,action);s=next;lastImpact=impact(before,next,action);persist();if(action.type==='close'||action.type==='resolve'||action.type==='story_choice'||action.type==='recovery_action'){guideHidden=false;forcedStage=null;}guideSave();isError=false;message=action.type==='close'?'Dzień rozliczony.':action.type==='resolve'?'Decyzja zapisana.':'Operacja wykonana.';if(action.type==='close'&&done())tab='reports';render()}catch(err){message=err.message;isError=true;render()}}
