@@ -5437,19 +5437,20 @@ function persist(replace=false){
  }catch(e){storageOK=false;saveNotice='Nie zapisano gry lokalnie. Ostatni zapis pozostaje bez zmian; użyj eksportu. '+e.message;return false;}
 }
 function boot(){
+ let restoredCheckpoint=false;
  saveLocked=false;storageOK=true;saveNotice='';message='';isError=false;
  try{
   const primary=localStorage.getItem(key),backup=localStorage.getItem(backupKey);saveBase=primary;
   const a=readSave(primary),b=a?null:readSave(backup);
   if(a){s=a;message='Wczytano ostatni zapis.';}
-  else if(b){s=b;const restored=persist();message=restored?'Odzyskano poprzednią kopię zapisu. Sprawdź dzień kampanii.':'Odczytano kopię, ale nie udało się odtworzyć zapisu lokalnego.';isError=!restored;}
+  else if(b){s=b;restoredCheckpoint=true;const restored=persist();message=restored?'Odzyskano poprzednią kopię zapisu. Sprawdź dzień kampanii.':'Odczytano kopię, ale nie udało się odtworzyć zapisu lokalnego.';isError=!restored;}
   else if(primary===null&&backup===null){s=fresh(42);persist();}
   else{saveLocked=true;storageOK=false;saveNotice='Nie można odczytać zapisu ani kopii. Zachowano oba pliki lokalne.';s=null;}
  }catch(e){saveLocked=true;storageOK=false;saveNotice='Brak dostępu do pamięci lokalnej. Nie nadpisano żadnego zapisu.';s=null;}
- if(!saveLocked)guideLoad();render();
+ if(!saveLocked)guideLoad(restoredCheckpoint);render();
 }
 function replaceCampaign(next){s=next;saveLocked=false;tab='station';interviewId=null;const ok=persist(true);guideLoad(true);return ok;}
-function saveWarning(){return !storageOK?'<div role="alert" class="notice error">'+esc(saveNotice||'Zapis lokalny niedostępny. Wyeksportuj kampanię.')+'</div>':'';}
+function saveWarning(){return !storageOK?'<div role="alert" class="notice error">'+esc(saveNotice||'Zapis lokalny niedostępny. Wyeksportuj kampanię.')+(s?' '+button('Eksportuj bieżący stan','export',{},false,'small'):'')+'</div>':'';}
 function recoveryScreen(){
  return '<main class="day-shell"><section class="panel"><h2>Odzyskiwanie kampanii</h2>'+saveWarning()+'<p>Nie rozpoczęto nowej gry automatycznie. Możesz pobrać surowe dane do odzyskania, wczytać poprawny plik lub świadomie rozpocząć nową kampanię.</p><div class="actions">'+button('Pobierz zapis główny','export-raw',{slot:'primary'})+button('Pobierz kopię','export-raw',{slot:'backup'})+button('Wczytaj poprawny zapis','import')+button('Nowa gra','new')+'</div>'+(message?'<p role="status">'+esc(message)+'</p>':'')+'</section></main>';
 }
