@@ -47,6 +47,7 @@ exports.liquidation = liquidation;
 exports.createGame = createGame;
 exports.takeStock = takeStock;
 exports.cashRisk = cashRisk;
+exports.liquidityOutlook = liquidityOutlook;
 exports.apply = apply;
 exports.currentEvent = currentEvent;
 exports.validate = validate;
@@ -472,6 +473,22 @@ function installmentDay(day){return O.principal_due_days.includes(day);}
 function progressionStatus(s){const q=cashRisk(s);return progression.status(s,q.operatingDue,Math.min(s.debt,O.principal_installment)+q.termNextAmount);}
 function evaluateProgress(s){const q=cashRisk(s);progression.evaluate(s,q.operatingDue,Math.min(s.debt,O.principal_installment)+q.termNextAmount,(...a)=>storyFact(s,...a));}
 function cashRisk(s) { const principalDue = installmentDay(s.day) ? Math.min(s.debt, O.principal_installment) : 0; const operatingDue = mul(s.staff, O.staff_cost_per_day) + director.staffDailyPay(s) + O.fixed_per_day + recovery.mobility(s)  + branchDailyCost(s) + director.infraFixed(s) + director.regionalFixed(s) + ratio(s.debt, O.annual_interest_bps, 365 * 10000); const nextInstallmentDay = O.principal_due_days.find(d => d >= s.day&&d<=s.progression.horizon) ?? null; const riskFine=director.riskLiability(s),termDue=director.termDue(s)?.amount??0,termNext=director.termStatus(s)?.next;return { operatingDue, principalDue,riskFine,termDue,termNextAmount:termNext?.amount??0,termNextDay:termNext?.day??null,termBalance:director.termBalance(s),arrears:s.payableDue, totalDue: operatingDue + principalDue+riskFine+termDue+s.payableDue, nextInstallmentDay, nextInstallmentAmount: nextInstallmentDay === null ? 0 : Math.min(s.debt, O.principal_installment), cashBeforeSales: s.cash, shortfallBeforeSales: Math.max(0, operatingDue + principalDue+riskFine+termDue+s.payableDue - s.cash), creditRemaining: s.creditLimit - s.debt, reserveWarning: s.cash < config.initial.reserve_warning }; }
+// Read-only liquidity stress scenario; no RNG, sales forecast or policy changes.
+function liquidityOutlook(s){
+ const q=cashRisk(s),days=s.phase==='DECISION'?Math.min(7,s.progression.horizon-s.day+1):0,rows=[];
+ let debt=s.debt,cash=s.cash;
+ const term=director.termStatus(s),schedule=term?.plan?.schedule??[],paid=new Set((term?.paid??[]).map(x=>x.index));
+ const stock=P.map(p=>{const c=pc(p),incoming=sum(s.pendingOrders.filter(o=>o.productId===p&&o.dueDay<=s.day+1).map(o=>o.quantity)),target=Math.min(capacity(s,p),c.base_demand*2),needed=Math.max(0,target-s.stock[p].quantity-incoming),quantity=days>1?Math.floor(Math.min(freeCapacity(s,p),Math.ceil(needed/c.order_step)*c.order_step)/c.order_step)*c.order_step:0;return {productId:p,quantity,amount:quantity*s.market[p].unitCost};});
+ const restock=sum(stock.map(x=>x.amount));
+ const nonInterest=q.operatingDue-ratio(s.debt,O.annual_interest_bps,365*10000);
+ for(let i=0;i<days;i++){
+  const day=s.day+i,operating=nonInterest+ratio(debt,O.annual_interest_bps,365*10000),principal=installmentDay(day)?Math.min(debt,O.principal_installment):0;
+  const termDue=sum(schedule.filter(x=>x.day===day&&!paid.has(x.index)).map(x=>x.amount)),other=i===0?q.arrears+q.riskFine:0,total=operating+principal+termDue+other;
+  debt-=principal;cash-=total;rows.push({day,operating,principal,termDue,other,total,balance:cash});
+ }
+ const obligations=sum(rows.map(x=>x.total)),shortfall=Math.max(0,obligations+restock-s.cash),firstShortfall=rows.find(x=>x.balance<0)?.day??null;
+ return {days,rows,obligations,restock,stock,shortfall,firstShortfall,remainingAfterRestock:s.cash-obligations-restock,level:!days?'TERMINAL':q.arrears||q.shortfallBeforeSales>0?'CRITICAL':shortfall>0?'WATCH':'COVERED'};
+}
 // Optional routine procurement, same prepaid inventory pipeline as manual orders.
 function procurementQuote(s,p,cash=s.cash){const q=s.procurement??{enabled:false,days:3,reserve:300000},c=pc(p),incoming=sum(s.pendingOrders.filter(o=>o.productId===p).map(o=>o.quantity)),target=Math.min(capacity(s,p),s.seasonal?Math.ceil(c.base_demand*q.days*Math.max(...Array.from({length:q.days},(_,i)=>seasonal.traffic(s,p,s.day+i)*seasonal.actionFactor(s,p,s.day+i)/100000000))) : c.base_demand*q.days),protectedCash=cashRisk(s).totalDue+q.reserve,blocked=p!==P[2]&&fuelBlockedFor(s,p),unit=s.market[p].unitCost,qty=blocked||s.payableDue||s.day>=s.progression.horizon?0:Math.floor(Math.min(freeCapacity(s,p),Math.max(0,target-s.stock[p].quantity-incoming),Math.max(0,cash-protectedCash)/unit)/c.order_step)*c.order_step;return {productId:p,quantity:qty,unit,amount:qty*unit,target,protectedCash,incoming,blocked};}
 function procurementStatus(s){const policy=s.procurement??{enabled:false,days:3,reserve:300000};let cash=s.cash;const plan=P.map(p=>{const v=procurementQuote(s,p,cash);cash-=v.amount;return v;});const facts=s.facts.filter(f=>f.type==="procurement_order");return {...policy,available:s.phase==="DECISION"&&s.progression.act>=2,plan,orders:facts.length,total:sum(facts.map(f=>f.story.amount)),last:facts.slice(-3)};}
