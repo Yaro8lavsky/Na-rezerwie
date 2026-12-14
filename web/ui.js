@@ -272,16 +272,15 @@ function daySummary(){
  const risk=E.cashRisk(s),last=s.dailyReports.at(-1),offers=E.listOffers(s),n=E.networkStatus(s);
  const alerts=dayStages.map(([k,l])=>({k,l,why:attention(k)})).filter(x=>x.why);
  const tasks=alerts.length?alerts.map(x=>'<div class="day-check"><span><strong>'+esc(x.l)+'</strong><br><span class="muted">'+esc(x.why)+'</span></span>'+button('Sprawdź','world-stage',{k:x.k},false,'small')+'</div>').join(''):'<p class="muted">Brak dodatkowych ostrzeżeń operacyjnych.</p>';
- const report=last?'<div class="split">'+mini('Wczoraj: wynik',fmt(last.profit))+mini('Wczoraj: sprzedaż paliw',num(last.sales[P[0]].sold+last.sales[P[1]].sold)+' l')+'</div><div class="actions">'+button('Pełny raport','guide-manage',{tab:'reports'},false,'small')+'</div>':'';
  const deals=offers.length?offers.map(o=>'<div class="day-check"><span><strong>'+esc(o.label)+'</strong><br><span class="muted">'+fmt(o.price)+' · do '+date(o.expires)+'</span></span></div>').join(''):'<p class="muted">Brak aktywnych ofert.</p>';
  return '<p>Wybierz to, czym chcesz się zająć. Możesz zamknąć dzień bez przeglądania wszystkich działów.</p>'+
  '<div class="split">'+mini('Gotówka',fmt(s.cash))+mini('Dzisiejsze płatności',fmt(risk.totalDue))+'</div>'+
  (risk.shortfallBeforeSales>0?'<p class="alert">Uwaga: przed sprzedażą brakuje '+fmt(risk.shortfallBeforeSales)+' na zobowiązania.</p>':'')+
- diagnosisPanel()+inventoryAlerts()+ownerPulse()+recoveryPanel()+'<h3>Sprawy do uwagi · '+alerts.length+'</h3>'+tasks+
+ diagnosisPanel()+inventoryAlerts()+dailyDigest()+ownerPulse()+recoveryPanel()+delegationOverview()+'<h3>Sprawy do uwagi · '+alerts.length+'</h3>'+tasks+
  '<details'+(offers.length||n.lease.window&&!n.branch?' open':'')+'><summary>Oferty i rozwój · '+(offers.length+(n.lease.window&&!n.branch?1:0))+'</summary>'+deals+
  '<div class="actions">'+button('Giełda i negocjacje','guide-manage',{tab:'market'},false,'small')+button('Konkurencja i dzierżawa','guide-manage',{tab:'network'},false,'small')+'</div>'+
  (n.lease.window&&!n.branch?'<p>Oferta dzierżawy do '+date(n.lease.window.expires)+' · wymagane '+fmt(n.lease.requiredCash)+'</p>':'')+'</details>'+
- '<details><summary>Rozwój, kontrakty i otwarte sprawy</summary>'+progressionPanel()+riskPanel()+cashCasePanel()+damagePanel()+weekendPanel()+fleetPanel()+roadPanel()+tenderPanel()+'</details>'+ (last?'<details><summary>Wczorajsze rozliczenie · '+fmt(last.profit)+'</summary>'+report+'</details>':'');
+ '<details><summary>Rozwój, kontrakty i otwarte sprawy</summary>'+progressionPanel()+riskPanel()+cashCasePanel()+damagePanel()+weekendPanel()+fleetPanel()+roadPanel()+tenderPanel()+'</details>';
 }
 
 
@@ -525,9 +524,29 @@ function businessScenes(){
  if(offer&&s.day===last.day+offer.days){const rows=s.dailyReports.filter(r=>r.day>=last.day&&r.day<s.day),litres=rows.reduce((n,r)=>n+r.sales[P[0]].sold+r.sales[P[1]].sold,0),shop=rows.reduce((n,r)=>n+r.sales[P[2]].sold,0);q.push({id:'marketing-review:'+last.seq,kind:'business',data:{type:'MARKETING',label:offer.label,cost:offer.cost,litres,shop}});}
  return q;
 }
+// NR-019C.3: informational items are visible in the daily briefing, not required acknowledgements.
+function dailyNotices(){
+ if(done())return [];
+ const facts=s.facts.filter(f=>f.day===s.day),out=[];
+ for(const f of facts){
+  if(f.type==='delivery_delayed'&&f.delivery)out.push({id:'fact:'+f.id,kind:'delivery',text:'Opóźniona dostawa: '+name(f.delivery.productId)+' · '+num(f.delivery.quantity)+' '+unit(f.delivery.productId)+' · nowy termin '+date(f.delivery.newDueDay)+'. Niedostępny zbiornik.',tab:'service',label:'Sprawdź urządzenia'});
+  if(f.type==='offer_rival_bought'&&s.opportunities.offers.find(o=>o.id===f.detail.offerId)?.negotiated)out.push({id:'lost-offer:'+f.id,kind:'lost-offer',text:'Okazja przepadła: '+f.detail.label+'. Oferta niedostępna, bez zakupu.',tab:'market',label:'Inne oferty'});
+  if(f.type==='infra_service_done')out.push({id:'infra:'+f.id,kind:'infra',text:'Zakończono serwis infrastruktury.',tab:'service',label:'Sprawdź infrastrukturę'});
+ }
+ return out;
+}
+function dailyDigest(){
+ const r=s.dailyReports.at(-1),notices=dailyNotices();
+ if(!r&&!notices.length)return '';
+ return '<section class="section" aria-label="Dziennik odprawy"><h3>Dziennik odprawy</h3>'+(r?'<div class="split">'+mini('Wczoraj: wynik po podatku',fmt(r.profit-r.taxProxy))+mini('Wczoraj: sprzedane paliwo',num(r.sales[P[0]].sold+r.sales[P[1]].sold)+' l')+'</div><details><summary>Rozliczenie dnia '+r.day+'</summary>'+reportDetail(r)+button('Historia raportów','guide-manage',{tab:'reports'},false,'small')+'</details>':'')+notices.map(x=>'<div class="day-check"><span>'+esc(x.text)+'</span>'+button(x.label,'guide-manage',{tab:x.tab},false,'small')+'</div>').join('')+'<p class="muted">Informacje nie wymagają potwierdzania. Decyzje dnia pozostają obowiązkowe.</p></section>';
+}
+function delegationOverview(){
+ const t=E.technicalStatus(s),q=E.staffStatus(s),promoted=q?.outcome==='PROMOTED';
+ return '<details><summary>Automatyzacje i delegowanie</summary><p>Serwis: '+(t.auto?'włączony · rezerwa '+fmt(t.reserve):'wyłączony')+'. Maksymalnie jedno automatyczne zlecenie dziennie.</p>'+button('Ustawienia automatycznego serwisu','guide-manage',{tab:'service'},false,'small')+'<p>'+esc(promoted?'Towar sklepowy: '+(q.enabled?'delegowanie włączone · rezerwa '+fmt(q.reserve):'delegowanie wyłączone'):'Delegowanie zamówień sklepu wymaga awansu pracownika.')+'</p>'+(promoted?button('Ustawienia delegowania','world-stage',{k:'staff'},false,'small'):'')+'<p class="muted">Paliwa nadal zamawiasz samodzielnie lub zbiorczo. Żadna polityka nie zmienia się automatycznie po otwarciu odprawy.</p></details>';
+}
 function guideQueue(st){
  const q=[],add=(id,kind,data)=>{if(!guideSeen.has(id))q.push({id,kind,data})};
- const last=s.dailyReports.at(-1);if(last)add('report:'+last.day,'report',last);
+ const last=s.dailyReports.at(-1);if(last&&done())add('report:'+last.day,'report',last);
  const ev=E.currentEvent(s);if(ev&&!done())q.push({id:'event:'+s.day+':'+ev.id,kind:'event',data:ev});
  const facts=s.facts.filter(f=>f.day===s.day),techShown=new Set();
  if(!done()){
@@ -536,11 +555,9 @@ function guideQueue(st){
    const d=devices.find(x=>x.id===f.device?.deviceId);
    if(d&&['FAULT','OVERDUE'].includes(d.status)){add('tech:'+f.id,'tech',{d,f});techShown.add('T'+f.id)}
   }
-  for(const f of facts.filter(f=>f.type==='offer_rival_bought'&&s.opportunities.offers.find(o=>o.id===f.detail.offerId)?.negotiated))add('lost-offer:'+f.id,'lost-offer',f);
-  for(const f of facts.filter(f=>f.type==='delivery_delayed'))add('fact:'+f.id,'delivery',f);
   const review=E.seasonalStatus(s)?.reviews.find(r=>r.end===s.day-1);if(review)add('season-review:'+review.id,'season-review',review);
   for(const f of facts.filter(f=>f.type==='regional_opened'))add('regional:'+f.id,'regional',f);
-  for(const f of facts.filter(f=>['infra_opened','infra_service_done'].includes(f.type)))add('infra:'+f.id,'infra',f.type==='infra_opened'?'OPEN':'SERVICE');
+  for(const f of facts.filter(f=>f.type==='infra_opened'))add('infra:'+f.id,'infra','OPEN');
   if(last?.infra?.conditionBefore>40&&last.infra.conditionAfter<=40)add('infra-fault:'+last.day,'infra','FAULT');
  }
  if(done())for(const it of st.interviews.filter(x=>x.kind==='terminal'))add('interview:'+it.id,'interview',it);
