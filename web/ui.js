@@ -373,6 +373,250 @@ function guideQueue(st){
  }
  return q;
 }
+const arcDialogue={
+  "ARC_008:OFFER": [
+    [
+      "Rysiek",
+      "npc_001_nervous_1998",
+      "Mam oświadczenie. Kierowca napisał, że dystrybutor znalazł się na torze jazdy."
+    ],
+    [
+      "Majster",
+      "npc_003_facepalm_1998",
+      "Od dwunastu lat stoi w tym samym miejscu. Widocznie miał zły dzień."
+    ]
+  ],
+  "ARC_008:ASSESS": [
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Panie Wyceniak, dystrybutor był uderzony w całości. A wypłata jakoś tak po kawałku."
+    ],
+    [
+      "Wiesław Wyceniak",
+      null,
+      "Proszę pani, kosztorys to nie jest rachunek za naprawę."
+    ],
+    [
+      "Lusia",
+      "npc_002_sarcastic_1998",
+      "Zauważyłam. Rachunek za naprawę przyszedł w całości."
+    ]
+  ],
+  "ARC_008:RESULT": [
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Mam decyzję, fakturę i potwierdzenie rozliczenia. Brakuje mi tylko dokumentu, na którym ktoś oddaje nam klientów z dni przestoju."
+    ]
+  ],
+  "ARC_010:OFFER": [
+    [
+      "Baryłka",
+      null,
+      "Jelcz. Polski samochód. Części są, tylko trzeba wiedzieć, u kogo."
+    ],
+    [
+      "Rysiek",
+      "npc_001_confident_1998",
+      "Własna cysterna! Będziemy niezależni."
+    ],
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Od dostawcy. Nie od mechanika, kierowcy ani urzędu."
+    ]
+  ],
+  "ARC_021:OFFER": [
+    [
+      "Lusia",
+      "npc_002_irritated_1998",
+      "Dzwoniłam. Księgowa kontrahenta powiedziała, że szef wyjechał. Z pieniędzmi chyba też."
+    ],
+    [
+      "Irena Procent",
+      null,
+      "Wierzytelność nadal ma wartość."
+    ],
+    [
+      "Lusia",
+      "npc_002_sarcastic_1998",
+      "W segregatorze wygląda bardzo zdrowo. W kasie trochę gorzej."
+    ]
+  ],
+  "ARC_005:OFFER": [
+    [
+      "Rysiek",
+      "npc_001_nervous_1998",
+      "Facet przez telefon zapewniał, że to interes życia. Nazwiska nie chciał podać."
+    ],
+    [
+      "Lusia",
+      "npc_002_irritated_1998",
+      "To niech życie finansuje z własnych pieniędzy."
+    ]
+  ],
+  "ARC_005:CASE": [
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Pamiętasz ten telefon? Bo urząd, jak się okazuje, ma lepszą pamięć niż ty."
+    ],
+    [
+      "Rysiek",
+      "npc_001_nervous_1998",
+      "A ja myślałem, że sprawa dawno zamknięta."
+    ]
+  ],
+  "ARC_005:CASE_RESULT": [
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Dokumenty do segregatora. Nie do szuflady z napisem: może się przedawni."
+    ]
+  ],
+  "ARC_004:OFFER": [
+    [
+      "Halina",
+      null,
+      "Na Zachodzie kierowca tankuje, pije kawę i jedzie dalej."
+    ],
+    [
+      "Grażyna",
+      null,
+      "U nas też. Tylko kawę przywozi z domu w termosie."
+    ]
+  ],
+  "ARC_004:TERMS": [
+    [
+      "Halina",
+      null,
+      "Im większe zamówienie, tym taniej wychodzi porcja."
+    ],
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "A ile wychodzi porcja, którą potem wyrzucamy?"
+    ]
+  ],
+  "ARC_004:REVIEW": [
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Oddzieliłam kawę od paliwa, koszty od utargu i marzenia Ryśka od rzeczywistości."
+    ]
+  ],
+  "ARC_014:OFFER": [
+    [
+      "Sebastian",
+      null,
+      "Chciałbym wreszcie robić coś odpowiedzialnego."
+    ],
+    [
+      "Grażyna",
+      null,
+      "To dobrze. Tylko odpowiedzialność polega na tym, że nie oddajesz jej z kluczami po zmianie."
+    ]
+  ],
+  "ARC_014:REVIEW": [
+    [
+      "Grażyna",
+      null,
+      "Mam wyniki próby. Nie będę oceniała chłopaka po tym, jak się uśmiecha do kierownika."
+    ],
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Wreszcie awans, który można policzyć."
+    ]
+  ],
+  "ARC_026:OFFER": [
+    [
+      "Rysiek",
+      "npc_001_nervous_1998",
+      "Fortuna jeszcze niedawno opowiadał, że będzie miał stacje w całym województwie."
+    ],
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Teraz mamy możliwość kupienia jednej. Proszę nie mylić cudzej porażki z naszym sukcesem."
+    ]
+  ],
+  "ARC_019:OFFER": [
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Przyszedł faks z warunkami przetargu. Cena stała, kary za braki."
+    ],
+    [
+      "Rysiek",
+      "npc_001_confident_1998",
+      "Czyli duży obrót."
+    ],
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Czyli najpierw czytamy warunki, potem się cieszymy."
+    ]
+  ],
+  "ARC_019:RESULT": [
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Mamy wynik przetargu. Kopię proszę zostawić na biurku, a nie zabierać do baru jako dowód sukcesu."
+    ]
+  ],
+  "ARC_019:REVIEW": [
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Fakturę wystawiamy dzisiaj. Pieniądze będą, kiedy będą. Niestety wypłaty nie znają tej zasady."
+    ]
+  ],
+  "ARC_002:OFFER": [
+    [
+      "Andrzej Przewoźnik",
+      null,
+      "Kierowców mam, samochody mam. Potrzebuję stacji, na której będzie paliwo."
+    ],
+    [
+      "Rysiek",
+      "npc_001_confident_1998",
+      "To pan dobrze trafił."
+    ],
+    [
+      "Lusia",
+      "npc_002_skeptical_1998",
+      "Rysiek, najpierw sprawdź zbiornik."
+    ]
+  ],
+  "ARC_002:REVIEW": [
+    [
+      "Andrzej Przewoźnik",
+      null,
+      "Przyjechałem porozmawiać o tych czterech dniach."
+    ],
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Proszę usiąść. Mam zapisane litry, nie obietnice."
+    ]
+  ],
+  "ARC_002:FINAL": [
+    [
+      "Lusia",
+      "npc_002_neutral_1998",
+      "Podsumowanie jest gotowe. O tym, jak wyszło, decydują liczby. Nie to, jak serdecznie się żegnaliście."
+    ]
+  ]
+};
+function arcConversation(d){
+ const lines=arcDialogue[d.arcId+':'+d.stage];if(!lines)return '';
+ return '<div class="arc-conversation" aria-label="Rozmowa bohaterów">'+lines.map(([npc,portrait,txt])=>{
+  const src=portrait?asset('portrait/'+portrait+'.webp'):'';
+  return '<div class="arc-line">'+(src?'<img class="arc-portrait" src="'+attr(src)+'" alt="">':'<span class="arc-initial" aria-hidden="true">'+esc(npc.split(' ').map(x=>x[0]).slice(0,2).join(''))+'</span>')+'<div><strong>'+esc(npc)+'</strong><p>„'+esc(txt)+'”</p></div></div>';
+ }).join('')+'</div>';
+}
 function guideModal(q){
  if(guideHidden||!q.length)return '';
  const {id,kind,data:d}=q[0];
@@ -400,7 +644,7 @@ function guideModal(q){
  }else if(kind==='recovery'){
   title='Ostatnia szansa ORBITY';label='Lusia · kryzys finansowy';body=art('cash')+'<p>Nie pokryliśmy wszystkich zobowiązań. Brakuje '+fmt(d.arrears)+'. Termin naprawczy: '+date(d.deadline)+'. Jeśli nie spłacisz zaległości, firma upadnie.</p><p>Rysiek może dobrowolnie sprzedać prywatnego Mercedesa; ugoda wydłuża czas, ale nie kasuje długu.</p>';actions=recoveryButtons(d,true)+manage('Sprawdź finanse','finance');
  }else if(kind==='storyline'){
-  title=d.title;label=d.label??(d.arcId==='ARC_020'?'Lusia i Irena · kapitał':d.arcId==='ARC_026'?'Waldemar Fortuna i Lusia · przejęcie':d.arcId==='ARC_018'?'Majster i Lusia · inwestycja':d.arcId==='ARC_021'?'Lusia i Irena Procent · należność':d.arcId==='ARC_017'?'Irena Procent i Lusia · bank':d.arcId==='ARC_019'?'Lusia i Baryłka · przetarg':d.arcId==='ARC_016'?'Baryłka i Majster · awaria cysterny':d.arcId==='ARC_010'?'Baryłka i Lusia · logistyka':d.arcId==='ARC_009'?'Wójt i Lusia · zmiana ruchu':d.arcId==='ARC_008'?'Lusia i Wyceniak · szkoda ubezpieczeniowa':d.arcId==='ARC_013'?'Rysiek i Lusia · NAFTOMAX':d.arcId==='ARC_014'?'Sebastian i Grażyna · rozwój pracowników':d.arcId==='ARC_004'?'Halina, Grażyna i Lusia · gastronomia':d.arcId==='ARC_007'?'Wójt, Grażyna i Lusia · festyn':d.arcId==='ARC_006'?'Grażyna i Lusia · sprawa kasowa':d.arcId==='ARC_005'?'Telefon · historia ORBITY':'Andrzej Przewoźnik · historia ORBITY');const caseArt=d.arcId==='ARC_008'?asset('scenes/ast_051_dispenser_collision_1998.webp'):d.arcId==='ARC_006'&&asset('scenes/ast_055_cash_discrepancy_1998.webp');body=(d.arcId.startsWith('SEASON_')?art(d.art||'shop'):d.arcId==='ARC_009'?roadPanel():caseArt?'<img class="guide-image" src="'+attr(caseArt)+'" alt="Zdarzenie na stacji ORBITA">':art(d.arcId==='ARC_008'?'pump':d.arcId==='ARC_013'?'pylon':['ARC_004','ARC_007','ARC_014'].includes(d.arcId)?'shop':['ARC_002','ARC_010','ARC_016','ARC_019'].includes(d.arcId)?'truck':'cash'))+'<p>'+esc(d.body)+'</p>'+d.options.filter(o=>o.quote).map(o=>'<p class="muted">'+esc(o.label)+' · marża względem dzisiejszego hurtu '+fmt(o.quote.margin)+'/l · '+o.quote.days+' dni · płatność 7 dni</p>').join('');actions=d.options.map(o=>a(o.label,'story_choice',{instanceId:d.instanceId,stage:d.stage,option:o.id},o.available===false,'primary')+(!o.available&&o.reason?'<p class="muted">'+esc(o.reason)+'</p>':'')).join('')+manage(['ARC_004','ARC_007','ARC_014'].includes(d.arcId)?'Przygotuj sklep':d.arcId==='ARC_002'?'Sprawdź zapas ON':'Sprawdź gotówkę',['ARC_004','ARC_007','ARC_014'].includes(d.arcId)?'shop':d.arcId==='ARC_002'?'supply':'finance')+(d.arcId==='ARC_007'?manage('Przygotuj paliwo','supply'):d.arcId==='ARC_008'?manage('Wybierz serwisanta','service'):d.arcId==='ARC_009'?manage('Porównaj lokalizacje','network'):['ARC_010','ARC_016','ARC_019'].includes(d.arcId)?manage('Sprawdź dostawy','supply'):'');
+  title=d.title;label=d.label??(d.arcId==='ARC_020'?'Lusia i Irena · kapitał':d.arcId==='ARC_026'?'Waldemar Fortuna i Lusia · przejęcie':d.arcId==='ARC_018'?'Majster i Lusia · inwestycja':d.arcId==='ARC_021'?'Lusia i Irena Procent · należność':d.arcId==='ARC_017'?'Irena Procent i Lusia · bank':d.arcId==='ARC_019'?'Lusia i Baryłka · przetarg':d.arcId==='ARC_016'?'Baryłka i Majster · awaria cysterny':d.arcId==='ARC_010'?'Baryłka i Lusia · logistyka':d.arcId==='ARC_009'?'Wójt i Lusia · zmiana ruchu':d.arcId==='ARC_008'?'Lusia i Wyceniak · szkoda ubezpieczeniowa':d.arcId==='ARC_013'?'Rysiek i Lusia · NAFTOMAX':d.arcId==='ARC_014'?'Sebastian i Grażyna · rozwój pracowników':d.arcId==='ARC_004'?'Halina, Grażyna i Lusia · gastronomia':d.arcId==='ARC_007'?'Wójt, Grażyna i Lusia · festyn':d.arcId==='ARC_006'?'Grażyna i Lusia · sprawa kasowa':d.arcId==='ARC_005'?'Telefon · historia ORBITY':'Andrzej Przewoźnik · historia ORBITY');const caseArt=d.arcId==='ARC_008'?asset('scenes/ast_051_dispenser_collision_1998.webp'):d.arcId==='ARC_006'&&asset('scenes/ast_055_cash_discrepancy_1998.webp');body=(d.arcId.startsWith('SEASON_')?art(d.art||'shop'):d.arcId==='ARC_009'?roadPanel():caseArt?'<img class="guide-image" src="'+attr(caseArt)+'" alt="Zdarzenie na stacji ORBITA">':art(d.arcId==='ARC_008'?'pump':d.arcId==='ARC_013'?'pylon':['ARC_004','ARC_007','ARC_014'].includes(d.arcId)?'shop':['ARC_002','ARC_010','ARC_016','ARC_019'].includes(d.arcId)?'truck':'cash'))+arcConversation(d)+'<div class="arc-facts"><strong>Warunki i konsekwencje</strong><p>'+esc(d.body)+'</p></div>'+d.options.filter(o=>o.quote).map(o=>'<p class="muted">'+esc(o.label)+' · marża względem dzisiejszego hurtu '+fmt(o.quote.margin)+'/l · '+o.quote.days+' dni · płatność 7 dni</p>').join('');actions=d.options.map(o=>a(o.label,'story_choice',{instanceId:d.instanceId,stage:d.stage,option:o.id},o.available===false,'primary')+(!o.available&&o.reason?'<p class="muted">'+esc(o.reason)+'</p>':'')).join('')+manage(['ARC_004','ARC_007','ARC_014'].includes(d.arcId)?'Przygotuj sklep':d.arcId==='ARC_002'?'Sprawdź zapas ON':'Sprawdź gotówkę',['ARC_004','ARC_007','ARC_014'].includes(d.arcId)?'shop':d.arcId==='ARC_002'?'supply':'finance')+(d.arcId==='ARC_007'?manage('Przygotuj paliwo','supply'):d.arcId==='ARC_008'?manage('Wybierz serwisanta','service'):d.arcId==='ARC_009'?manage('Porównaj lokalizacje','network'):['ARC_010','ARC_016','ARC_019'].includes(d.arcId)?manage('Sprawdź dostawy','supply'):'');
  }else if(kind==='report'){
   title=done()?'Twoja historia ORBITY':'Koniec dnia '+d.day;label=done()?'Podsumowanie kampanii':'Raport sprzedaży';body=done()?campaignSummary():'<div class="world-focus"><strong>'+(d.profit>=0?'Dzień na plusie: ':'Dzień na minusie: ')+fmt(d.profit)+'</strong>'+esc('Utracony popyt: '+num(d.sales[P[0]].lostDemand+d.sales[P[1]].lostDemand)+' l paliwa oraz '+num(d.sales[P[2]].lostDemand)+' szt. w sklepie.')+'</div>'+reportDetail(d);actions=ack(done()?'Zamknij podsumowanie':'Rozpocznij dzień '+s.day);
  }else if(kind==='tech'){
