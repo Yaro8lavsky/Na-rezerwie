@@ -3821,6 +3821,38 @@ function currentEvent(s) { if (!s.pendingEvent)
     catch (e) {
         reason = e.message;
     } return { option, label: c.options[option].label, available: reason === null, reason }; }) }; }
+// Reconcile prepaid goods, transfers and consumption against the same cash ledger.
+// Regional stock has its own replay validator; these two pools never include it.
+function validateInventoryLedger(s){
+ const initial=sum(P.map(p=>mul(pc(p).initial_quantity,pc(p).initial_cost)));
+ const main={initial,orders:0,orderCount:0,transfers:0,transferCount:0,cogs:0},branch={initial:0,orders:0,orderCount:0,transfers:0,transferCount:0,cogs:0};
+ const reportDays=s.dailyReports.length,days=Array.from({length:reportDays},()=>({sales:0,cogs:0,branch_sales:0,branch_cogs:0,fleet_cogs:0,tender_cogs:0}));
+ for(const l of s.ledger){
+  switch(l.type){
+   case 'order_prepayment':case 'branch_order_prepayment':{
+    const v=l.type==='order_prepayment'?main:branch;need(l.cashDelta===-l.amount,'Przedpłata magazynowa');v.orders+=l.amount;v.orderCount++;break;
+   }
+   case 'branch_initial_stock':need(l.cashDelta===-l.amount,'Zatowarowanie oddziału');branch.initial+=l.amount;break;
+   case 'delivery_transfer':case 'branch_delivery_transfer':{
+    const v=l.type==='delivery_transfer'?main:branch;need(l.cashDelta===0,'Rozładunek nie jest płatnością');v.transfers+=l.amount;v.transferCount++;break;
+   }
+   case 'cogs':case 'branch_cogs':case 'fleet_cogs':case 'tender_cogs':{
+    const v=l.type==='branch_cogs'?branch:main;need(l.cashDelta===0&&days[l.day-1],'Koszt sprzedanego zapasu');v.cogs+=l.amount;days[l.day-1][l.type]+=l.amount;break;
+   }
+   case 'sales':case 'branch_sales':need(l.cashDelta===l.amount&&days[l.day-1],'Wpływy ze sprzedaży');days[l.day-1][l.type]+=l.amount;break;
+  }
+ }
+ for(const [i,r] of s.dailyReports.entries()){
+  const d=days[i];need(d.sales===sum(P.map(p=>r.sales[p].revenue))&&d.cogs===sum(P.map(p=>r.sales[p].cogs))&&d.branch_sales===(r.branch?.revenue??0)&&d.branch_cogs===(r.branch?.cogs??0)&&d.fleet_cogs===(r.fleet?.cogs??0)&&d.tender_cogs===(r.tender?.cogs??0),'Rozliczenie sprzedaży i kosztu magazynowego');
+ }
+ function reconcile(v,stock,orders,costKey){
+  const pending=sum(orders.map(o=>o[costKey])),value=sum(P.map(p=>stock?.[p]?.totalCost??0));
+  need(v.orderCount===v.transferCount+orders.length&&v.orders===v.transfers+pending,'Niezgodność dostaw z księgą');
+  need(v.initial+v.transfers-v.cogs===value,'Niezgodność wartości magazynu z księgą');
+ }
+ reconcile(main,s.stock,s.pendingOrders,'paidCost');
+ reconcile(branch,s.network.branch?.stock,s.network.branch?.orders??[],'cost');
+}
 function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exports.VERSION && s.contentVersion === '0.2' && s.campaignId === 'ERA_01' && s.stationId === 'STATION_001', 'Wersja zapisu lub kampania'); validateOpportunities(s); validateTechnical(s); validateNetwork(s);need(s.network.competitiveTender===undefined||s.network.competitiveTender===1,'Wersja przetargu');need(s.network.loyalty===undefined||s.network.loyalty===1,'Wersja lojalności');rivalBusiness.validate(s);director.validate(s);recovery.validate(s);progression.validate(s);gastro.validate(s);validateProcurement(s);validateMarketing(s); integer(s.seed, 0, 0xffffffff); for (const k of ['market', 'demand', 'event'])
     integer(s.rng[k], 0, 0xffffffff); integer(s.day, 1, s.progression.horizon+1); need(['DECISION', 'FINISHED', 'INSOLVENT'].includes(s.phase), 'Faza'); integer(s.cash); integer(s.debt, 0, s.creditLimit); need(s.creditLimit === config.initial.credit_limit, 'Limit'); integer(s.payableDue); need(s.phase === 'INSOLVENT' ? s.payableDue > 0 && s.cash === 0 : s.phase==='FINISHED'?s.payableDue===0:true, 'Wypłacalność'); need(s.phase === 'FINISHED' ? s.day === s.progression.horizon+1 : s.phase === 'DECISION' ? s.day <= s.progression.horizon : true, 'Dzień'); for (const k of ['condition', 'reputation', 'morale'])
     integer(s[k], 0, 100); integer(s.staff, 2, 6); for (const k of ['NPC_001', 'NPC_002', 'NPC_003'])
@@ -3839,7 +3871,8 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     seen.add(o.id);
     integer(o.quantity, 1, capacity(s, o.productId));
     integer(o.unitCost, 1, 10000);
-    need(o.paidCost === mul(o.quantity, o.unitCost), 'Koszt dostawy');
+    need(o.paidCost === mul(o.quantity, o.unitCost) && o.quantity % pc(o.productId).order_step === 0, 'Koszt dostawy');
+    const row=s.ledger[o.id-1];need(row?.type==='order_prepayment'&&row.amount===o.paidCost&&row.cashDelta===-o.paidCost&&row.day<o.dueDay,'Księga dostawy');
     integer(o.dueDay, 1, 400);
     need(o.dueDay >= s.day, 'Termin dostawy');
 } integer(s.assets.equipmentValue); need(typeof s.assets.coffee === 'boolean' && !(s.assets.coffee && s.assets.coffeeDue !== null), 'Kawa'); if (s.assets.coffeeDue !== null)
@@ -3888,7 +3921,7 @@ function validate(s) { need(s && s.schemaVersion === 1 && s.rulesVersion === exp
     integer(l.cashDelta, -MAX, MAX);
     cash += l.cashDelta;
     integer(cash);
-} need(cash === s.cash, 'Niezgodność gotówki z księgą'); for (let i = 0; i < s.facts.length; i++) {
+} need(cash === s.cash, 'Niezgodność gotówki z księgą'); validateInventoryLedger(s); for (let i = 0; i < s.facts.length; i++) {
     const f = s.facts[i];
     need(f.id === i + 1 && typeof f.type === 'string' && Array.isArray(f.actualEffects) && Array.isArray(f.actorIds) && Array.isArray(f.witnessIds) && ['public', 'private'].includes(f.visibility), 'Fakt');
     integer(f.day, 1, s.day);
