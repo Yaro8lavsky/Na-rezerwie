@@ -2,7 +2,7 @@ name: Game regression
 
 on:
   push:
-    branches: [main]
+    branches: [main, nr-011a-story]
   pull_request:
 
 permissions:
