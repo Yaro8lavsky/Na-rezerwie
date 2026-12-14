@@ -5696,7 +5696,7 @@ function daySummary(){
  return '<p>Wybierz to, czym chcesz się zająć. Możesz zamknąć dzień bez przeglądania wszystkich działów.</p>'+
  '<div class="split">'+mini('Gotówka',fmt(s.cash))+mini('Dzisiejsze płatności',fmt(risk.totalDue))+'</div>'+
  (risk.shortfallBeforeSales>0?'<p class="alert">Uwaga: przed sprzedażą brakuje '+fmt(risk.shortfallBeforeSales)+' na zobowiązania.</p>':'')+
- inventoryAlerts()+ownerPulse()+recoveryPanel()+'<h3>Sprawy do uwagi · '+alerts.length+'</h3>'+tasks+
+ diagnosisPanel()+inventoryAlerts()+ownerPulse()+recoveryPanel()+'<h3>Sprawy do uwagi · '+alerts.length+'</h3>'+tasks+
  '<details'+(offers.length||n.lease.window&&!n.branch?' open':'')+'><summary>Oferty i rozwój · '+(offers.length+(n.lease.window&&!n.branch?1:0))+'</summary>'+deals+
  '<div class="actions">'+button('Giełda i negocjacje','guide-manage',{tab:'market'},false,'small')+button('Konkurencja i dzierżawa','guide-manage',{tab:'network'},false,'small')+'</div>'+
  (n.lease.window&&!n.branch?'<p>Oferta dzierżawy do '+date(n.lease.window.expires)+' · wymagane '+fmt(n.lease.requiredCash)+'</p>':'')+'</details>'+
@@ -5731,6 +5731,7 @@ function attention(k){
  if(k==='supply')return P.slice(0,2).some(p=>s.stock[p].quantity+pendingQty(p)<2*stockTarget(p))?'Zapas z dostawami poniżej dwóch dni bazowego / ostatniego popytu':'';
  if(k==='shop')return s.stock[P[2]].quantity+pendingQty(P[2])<2*stockTarget(P[2])?'Niski zapas sklepu':'';
  if(k==='staff')return s.morale<50?'Niskie morale zespołu':'';
+ if(k==='service'&&s.fuel_blocked)return 'Blokada fabularna sprzedaży — sprawdź termin lub bieżącą sprawę';
  if(k==='service')return devices.some(d=>!d.job&&(['FAULT','OVERDUE'].includes(d.status)||d.daysRemaining<=2||d.condition<45))?'Urządzenie wymaga uwagi':'';
  if(k==='finance'){const v=E.liquidityOutlook(s);return risk.shortfallBeforeSales>0||risk.reserveWarning||risk.principalDue>0||risk.termDue>0?'Niska gotówka lub rata do zapłaty':v.shortfall>0?'Sprawdź płynność w kolejnych '+v.days+' dniach':'';}
  if(k==='network')return s.network.branch&&s.network.branch.reserve>s.cash?'Rezerwa oddziału przekracza gotówkę':'';
@@ -5839,6 +5840,60 @@ function restockPanel(){
  return '<div class="section"><h3>Uzupełnij zapasy jednym zamówieniem</h3>'+plan.items.map(x=>'<p>'+esc(name(x.productId)+' · '+num(x.quantity)+' '+unit(x.productId)+' · '+fmt(x.cost))+'</p>').join('')+
  '<p>Razem: <strong>'+fmt(plan.total)+'</strong> · Gotówka po zakupie: '+fmt(s.cash-plan.total)+'</p><p class="muted">Rezerwa na znane dzisiejsze płatności: '+fmt(plan.reserve)+'. Pierwszeństwo mają najniższe zapasy w dniach popytu. Dostawy nie usuwają blokad technicznych i nie dotrą przed dzisiejszą sprzedażą.</p>'+
  a('Zatwierdź wszystkie · '+fmt(plan.total),'restock_batch',{items:plan.items},false,'primary')+'</div>';
+}
+// NR-019C.2: distinguish the actual sale gate from inventory and partial capacity.
+function salesDiagnosis(){
+ const t=E.technicalStatus(s),devices=E.listDevices(s),pumps=devices.filter(d=>d.kind==='DISPENSER'),offline=pumps.filter(d=>!d.operational);
+ const scenario=s.fuel_blocked?{job:s.repairQueue.find(r=>r.unblock)??null,callback:s.eventQueue.filter(e=>e.id==='EVT_002').sort((a,b)=>a.dueDay-b.dueDay)[0]??null,active:['EVT_001','EVT_002'].includes(s.pendingEvent)?s.pendingEvent:null}:null;
+ const rows=P.slice(0,2).map(p=>{
+  const tank=devices.find(d=>d.kind==='TANK'&&d.product===p),causes=[];
+  if(scenario)causes.push('SCENARIO');
+  if(tank&&!tank.operational)causes.push('TANK');
+  if(pumps.length&&!pumps.some(d=>d.operational))causes.push('PUMPS');
+  if(!s.stock[p].quantity)causes.push('STOCK');
+  return {p,tank,causes,blocked:t.blockedProducts.includes(p),qty:s.stock[p].quantity};
+ });
+ const available=pumps.filter(d=>d.operational).reduce((n,d)=>n+d.capacity,0);
+ const nominal=pumps.reduce((n,d)=>n+d.capacity,0);
+ return {scenario,rows,devices,pumps,offline,available,nominal,capacity:t.fuelCapacity,auto:t.auto,reserve:t.reserve};
+}
+function diagnosisDevice(d){
+ const overdue=d.daysRemaining<0,reason=d.job?'Serwis w toku':d.status==='FAULT'?'Awaria':overdue?'Badanie po terminie':'Urządzenie niedostępne';
+ let hint='';
+ if(d.job){
+  hint='Planowany koniec zlecenia: '+date(d.job.dueDay)+'.'+(d.job.kind==='repair'&&d.dueDay<d.job.dueDay?' Po naprawie konieczne będzie również badanie.':'');
+ }else if(d.status==='FAULT'){
+  const offers=d.repairOffers.filter(o=>o.available||o.reason==='Brak gotówki').sort((a,b)=>a.cost-b.cost||a.dueDay-b.dueDay);
+  const cheapest=offers.find(o=>o.available)||offers[0];
+  hint=cheapest?'Naprawa od '+fmt(cheapest.cost)+' · '+cheapest.name+' · planowany koniec '+date(cheapest.dueDay)+'.'+(!cheapest.available?' Brak gotówki.':'')+(d.dueDay<cheapest.dueDay?' Następnie wymagane badanie.':''):'Brak dostępnej wyceny naprawy.';
+ }else if(overdue){
+  const q=d.actions.find(x=>x.kind==='inspection');
+  hint=q?'Badanie: '+fmt(q.cost)+'.'+(!q.available?' '+q.reason+'.':''):'Sprawdź wymagane badanie.';
+ }
+ return '<div class="day-check"><span><strong>'+esc(d.label+' · '+reason)+'</strong><p>'+esc(hint)+'</p></span>'+button('Otwórz kartę','device-focus',{id:d.id},false,'small')+'</div>';
+}
+function diagnosisPanel(){
+ if(done())return '';
+ const m=salesDiagnosis(),affected=m.devices.filter(d=>!d.operational);
+ const shortage=m.rows.some(x=>x.causes.includes('STOCK')),blocked=m.rows.some(x=>x.blocked);
+ if(!blocked&&!shortage&&!affected.length)return '';
+ let html='<section class="section" aria-label="Diagnoza sprzedaży"><h3>Dlaczego sprzedaż jest ograniczona?</h3>';
+ for(const r of m.rows){
+  const names={SCENARIO:'blokada zdarzenia fabularnego',TANK:'zbiornik niedostępny',PUMPS:'brak sprawnych dystrybutorów',STOCK:'brak paliwa'};
+  html+='<p><strong>'+esc(name(r.p)+': '+(r.blocked?'sprzedaż zablokowana':r.qty===0?'brak zapasu':'sprzedaż możliwa'))+'</strong>'+esc(r.causes.length?' · '+r.causes.map(c=>names[c]).join('; '):'')+'</p>';
+ }
+ if(m.scenario){
+  const x=m.scenario;
+  let msg=x.job?'Naprawa blokady zlecona. Planowane zdjęcie blokady '+date(x.job.dueDay)+'.':
+   x.active?'Rozstrzygnij aktywną sprawę: '+(x.active==='EVT_002'?'Janusz oddzwania.':'Wczoraj działało.'):
+   x.callback?'Oczekiwanie na wycenę: najwcześniej '+date(x.callback.dueDay)+'.':'Brak terminu w kolejce. Sprawdź bieżące sprawy.';
+  html+='<div class="section"><strong>Blokada fabularna obu paliw</strong><p>'+esc(msg)+' Naprawa urządzenia w warsztacie nie usuwa tej blokady.</p>'+(x.active?button('Wróć do bieżącej decyzji','guide-open',{},false,'small'):'')+'</div>';
+ }
+ if(m.offline.length)html+='<p>Nominalna przepustowość sprawnych dystrybutorów: '+num(m.available)+' / '+num(m.nominal)+' l/d. Bieżąca łączna przepustowość silnika: '+num(m.capacity)+' l/d.</p>';
+ html+=affected.map(diagnosisDevice).join('');
+ if(shortage)html+='<p>Brak zapasu wymaga dostawy. Zamówienie nie odblokuje niesprawnego urządzenia.</p>'+button('Sprawdź zapasy','world-stage',{k:'supply'},false,'small');
+ html+='<p class="muted">Automatyczny serwis: '+(m.auto?'włączony · rezerwa '+fmt(m.reserve):'wyłączony')+'. Terminy są planowane; inne blokady, braki i awarie mogą nadal ograniczać sprzedaż.</p>'+button('Ustawienia serwisu','guide-manage',{tab:'service'},false,'small')+'</section>';
+ return html;
 }
 function inventoryAlerts(products=P){
  if(done())return '';
